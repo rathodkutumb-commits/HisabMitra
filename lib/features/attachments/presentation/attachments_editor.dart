@@ -130,16 +130,10 @@ class _AttachmentsEditorState extends ConsumerState<AttachmentsEditor> {
                 height: 92,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
+                  // Latest first: files just picked (newest pick first),
+                  // then saved files (newest first, as the service lists them).
                   children: [
-                    for (final a in visible)
-                      _Thumb(
-                        row: a,
-                        isImage: a.mimeType.startsWith('image/'),
-                        label: a.originalName,
-                        onOpen: () => context.push(Routes.attachment(a.id)),
-                        onRemove: () => draft.removeExisting(a.id),
-                      ),
-                    for (final s in draft.staged)
+                    for (final s in draft.staged.reversed)
                       _Thumb(
                         stagedPath: s.path,
                         isImage: s.isImage,
@@ -148,6 +142,14 @@ class _AttachmentsEditorState extends ConsumerState<AttachmentsEditor> {
                           draft.removeStaged(s);
                           await ref.read(attachmentServiceProvider).discard(s);
                         },
+                      ),
+                    for (final a in visible)
+                      _Thumb(
+                        row: a,
+                        isImage: a.mimeType.startsWith('image/'),
+                        label: a.originalName,
+                        onOpen: () => context.push(Routes.attachment(a.id)),
+                        onRemove: () => draft.removeExisting(a.id),
                       ),
                   ],
                 ),

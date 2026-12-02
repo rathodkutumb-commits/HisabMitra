@@ -230,7 +230,7 @@ class AttachmentService {
           AttachmentParent.familyEntry => t.familyEntryId.equals(parentId),
         },
       )
-      ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]);
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
     return q.watch();
   }
 

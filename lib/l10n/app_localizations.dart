@@ -3221,7 +3221,7 @@ abstract class AppLocalizations {
   /// No description provided for @sheetTip.
   ///
   /// In en, this message translates to:
-  /// **'Oldest first, like a khata. Tap a row to open it.'**
+  /// **'Newest first. Tap a row to open it.'**
   String get sheetTip;
 
   /// No description provided for @groupsTitle.

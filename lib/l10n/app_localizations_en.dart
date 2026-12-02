@@ -1852,7 +1852,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get runningBalance => 'Running balance';
 
   @override
-  String get sheetTip => 'Oldest first, like a khata. Tap a row to open it.';
+  String get sheetTip => 'Newest first. Tap a row to open it.';
 
   @override
   String get groupsTitle => 'Groups';

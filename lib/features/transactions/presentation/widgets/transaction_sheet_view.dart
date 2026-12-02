@@ -11,7 +11,7 @@ import '../../domain/transaction_models.dart';
 import '../../domain/transaction_sheet.dart';
 
 /// Excel-like sheet of personal income and expense: one row per entry,
-/// oldest first, separate Income / Expense columns, a running balance and a
+/// newest first, separate Income / Expense columns, a running balance and a
 /// totals row. Scrolls both ways; tapping a row opens the transaction.
 class TransactionSheetView extends ConsumerWidget {
   const TransactionSheetView({super.key, required this.items});

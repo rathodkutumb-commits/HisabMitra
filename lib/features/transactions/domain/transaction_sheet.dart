@@ -25,10 +25,12 @@ class TransactionSheetRow {
   final int runningBalancePaise;
 }
 
-/// Spreadsheet view of personal income and expense, oldest first like a
-/// paper khata, with a running balance and column totals. Money is integer
-/// paise throughout. Loan principal is not included: it lives in the
-/// personal ledger, not in transactions.
+/// Spreadsheet view of personal income and expense, newest first, with a
+/// running balance and column totals. The running balance is still counted
+/// from the oldest entry, so each row shows the balance just after it and the
+/// top row's balance equals [netPaise]. Money is integer paise throughout.
+/// Loan principal is not included: it lives in the personal ledger, not in
+/// transactions.
 @immutable
 class TransactionSheet {
   const TransactionSheet._(
@@ -37,8 +39,9 @@ class TransactionSheet {
     this.totalExpensePaise,
   );
 
-  /// Builds the sheet from [items] in any order. Rows are sorted by date,
-  /// then by entry time, then by id, so the result is deterministic.
+  /// Builds the sheet from [items] in any order. The balance runs by date,
+  /// then by entry time, then by id, so the result is deterministic; the rows
+  /// are then listed in the reverse of that order (latest first).
   factory TransactionSheet.from(List<TransactionView> items) {
     final sorted = [...items]
       ..sort((a, b) {
@@ -68,7 +71,11 @@ class TransactionSheet {
         ),
       );
     }
-    return TransactionSheet._(List.unmodifiable(rows), income, expense);
+    return TransactionSheet._(
+      List.unmodifiable(rows.reversed),
+      income,
+      expense,
+    );
   }
 
   final List<TransactionSheetRow> rows;

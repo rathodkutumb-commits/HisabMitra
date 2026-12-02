@@ -152,7 +152,7 @@ class FamilyRepository {
   Stream<List<FamilyRow>> watchFamilies() =>
       (_db.select(_db.familyHisabsCache)
             ..where((f) => f.deletedAt.isNull())
-            ..orderBy([(f) => OrderingTerm.asc(f.createdAt)]))
+            ..orderBy([(f) => OrderingTerm.desc(f.createdAt)]))
           .watch();
 
   Stream<FamilyDetail?> watchFamily(String id) {

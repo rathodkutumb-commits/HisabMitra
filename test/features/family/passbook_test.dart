@@ -64,6 +64,28 @@ void main() {
     );
   });
 
+  test('entries on the same day show the one added last first', () {
+    FamilyEntry added(String id, DateTime createdAt) => FamilyEntry(
+      id: id,
+      memberId: 'you',
+      kind: FamilyEntryKind.expense,
+      amountPaise: 100,
+      date: DateTime(2026, 11, 7),
+      createdAt: createdAt,
+    );
+    final s = month(
+      [
+        added('b', DateTime(2026, 11, 7, 9)),
+        added('a', DateTime(2026, 11, 7, 18)),
+        added('c', DateTime(2026, 11, 7, 12)),
+        e('d', 'you', FamilyEntryKind.expense, 100, DateTime(2026, 11, 8)),
+      ],
+      2026,
+      11,
+    );
+    expect([for (final x in s.entries) x.id], ['d', 'a', 'c', 'b']);
+  });
+
   test("December opens with November's closing", () {
     final s = month(
       [

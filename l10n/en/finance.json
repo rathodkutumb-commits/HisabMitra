@@ -150,5 +150,5 @@
   "transactionsShowList": "Show as list",
   "transactionsShowSheet": "Show as sheet",
   "runningBalance": "Running balance",
-  "sheetTip": "Oldest first, like a khata. Tap a row to open it."
+  "sheetTip": "Newest first. Tap a row to open it."
 }

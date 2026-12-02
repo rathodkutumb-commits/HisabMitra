@@ -31,6 +31,7 @@ class FamilyEntry {
     required this.kind,
     required this.amountPaise,
     required this.date,
+    this.createdAt,
     this.categoryId,
     this.categoryName,
     this.categoryNameGu,
@@ -45,6 +46,7 @@ class FamilyEntry {
     kind: FamilyEntryKind.fromWire(r.kind),
     amountPaise: r.amountPaise,
     date: r.entryDate,
+    createdAt: r.createdAt,
     categoryId: r.categoryId,
     categoryName: r.categoryName,
     categoryNameGu: r.categoryNameGu,
@@ -58,6 +60,9 @@ class FamilyEntry {
   final FamilyEntryKind kind;
   final int amountPaise;
   final DateTime date;
+
+  /// When the entry was added; orders entries that share a [date].
+  final DateTime? createdAt;
   final String? categoryId;
   final String? categoryName;
   final String? categoryNameGu;
@@ -80,6 +85,7 @@ class FamilyEntry {
     kind: kind,
     amountPaise: amountPaise ?? this.amountPaise,
     date: date ?? this.date,
+    createdAt: createdAt,
     categoryId: categoryId,
     categoryName: categoryName,
     categoryNameGu: categoryNameGu,

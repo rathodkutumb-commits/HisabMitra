@@ -34,7 +34,7 @@ MonthStatement passbookMonth({
       }
     }
   }
-  inMonth.sort((a, b) => b.date.compareTo(a.date));
+  inMonth.sort(newestFamilyEntryFirst);
   final ordered = [
     for (final id in memberOrder)
       if (people.containsKey(id)) id,
@@ -57,6 +57,20 @@ MonthStatement passbookMonth({
         ),
     ],
   );
+}
+
+/// Latest first: by date, then by when the entry was added, then by id, so
+/// entries on the same day show the one added last at the top.
+int newestFamilyEntryFirst(FamilyEntry a, FamilyEntry b) {
+  final byDate = b.date.compareTo(a.date);
+  if (byDate != 0) return byDate;
+  final ac = a.createdAt;
+  final bc = b.createdAt;
+  if (ac != null && bc != null) {
+    final byAdded = bc.compareTo(ac);
+    if (byAdded != 0) return byAdded;
+  }
+  return b.id.compareTo(a.id);
 }
 
 /// Money in and out per calendar month, for the Home screen's chart (money

@@ -39,7 +39,7 @@ void main() {
     ),
   );
 
-  test('rows run oldest first with a running balance and totals', () async {
+  test('rows run newest first with a running balance and totals', () async {
     await add(TransactionType.expense, 25050, DateTime(2026, 3, 5), 'Milk');
     await add(TransactionType.income, 4500000, DateTime(2026, 3, 1), 'Pay');
     await add(TransactionType.expense, 125000, DateTime(2026, 3, 5), 'Rent');
@@ -51,21 +51,22 @@ void main() {
     expect(
       [for (final r in sheet.rows) r.view.txn.description],
       [
+        'Rent', // same day: the one entered last comes first
+        'Milk',
         'Pay',
-        'Milk', // same day: in the order they were entered
-        'Rent',
       ],
     );
-    expect([for (final r in sheet.rows) r.incomePaise], [4500000, 0, 0]);
-    expect([for (final r in sheet.rows) r.expensePaise], [0, 25050, 125000]);
+    expect([for (final r in sheet.rows) r.incomePaise], [0, 0, 4500000]);
+    expect([for (final r in sheet.rows) r.expensePaise], [125000, 25050, 0]);
+    // Each row shows the balance just after it, counted from the oldest.
     expect(
       [for (final r in sheet.rows) r.runningBalancePaise],
-      [4500000, 4474950, 4349950],
+      [4349950, 4474950, 4500000],
     );
     expect(sheet.totalIncomePaise, 4500000);
     expect(sheet.totalExpensePaise, 150050);
     expect(sheet.netPaise, 4349950);
-    expect(sheet.netPaise, sheet.rows.last.runningBalancePaise);
+    expect(sheet.netPaise, sheet.rows.first.runningBalancePaise);
   });
 
   test('an empty list gives an empty sheet with zero totals', () {
@@ -82,6 +83,6 @@ void main() {
     final sheet = TransactionSheet.from(
       await txns.watch(const TransactionFilter()).first,
     );
-    expect([for (final r in sheet.rows) r.runningBalancePaise], [-1, -3]);
+    expect([for (final r in sheet.rows) r.runningBalancePaise], [-3, -1]);
   });
 }

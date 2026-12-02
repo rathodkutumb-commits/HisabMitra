@@ -1846,8 +1846,7 @@ class AppLocalizationsGu extends AppLocalizations {
   String get runningBalance => 'ચાલુ સિલક';
 
   @override
-  String get sheetTip =>
-      'ખાતાની જેમ જૂની એન્ટ્રી પહેલાં. ખોલવા માટે લાઇન પર ટૅપ કરો.';
+  String get sheetTip => 'નવી એન્ટ્રી પહેલાં. ખોલવા માટે લાઇન પર ટૅપ કરો.';
 
   @override
   String get groupsTitle => 'ગ્રુપ';
