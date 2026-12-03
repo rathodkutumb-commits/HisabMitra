@@ -212,25 +212,19 @@ $statementRule
     const moneyIn = AmountTone.moneyIn;
     const moneyOut = AmountTone.moneyOut;
     final summary = doc.blocks.whereType<KeyValueBlock>().single;
-    expect([for (var r = 0; r < 4; r++) summary.toneOf!(r)], [
-      plain,
-      moneyIn,
-      moneyOut,
-      plain,
-    ]);
-    expect([for (var c = 0; c < 3; c++) tables[0].toneOf!(0, c)], [
-      plain,
-      plain,
-      moneyIn,
-    ]);
+    expect(
+      [for (var r = 0; r < 4; r++) summary.toneOf!(r)],
+      [plain, moneyIn, moneyOut, plain],
+    );
+    expect(
+      [for (var c = 0; c < 3; c++) tables[0].toneOf!(0, c)],
+      [plain, plain, moneyIn],
+    );
     expect(tables[1].toneOf!(0, 1), moneyOut);
-    expect([for (var c = 0; c < 5; c++) byPerson.toneOf!(0, c)], [
-      plain,
-      plain,
-      moneyIn,
-      moneyOut,
-      plain,
-    ]);
+    expect(
+      [for (var c = 0; c < 5; c++) byPerson.toneOf!(0, c)],
+      [plain, plain, moneyIn, moneyOut, plain],
+    );
     expect(
       [for (var r = 0; r < all.rows.length; r++) all.toneOf!(r, 4)],
       [moneyOut, moneyIn, moneyIn, moneyOut, moneyIn, moneyIn],
