@@ -95,18 +95,29 @@ class FamilyEntry {
   );
 }
 
-/// One person's part of a month: what they put in and what they paid for.
+/// One person's part of a month: what they put in and what they paid for,
+/// and what they carried in from earlier months.
 @immutable
 class PersonLine {
   const PersonLine({
     required this.memberId,
     required this.moneyInPaise,
     required this.paidPaise,
+    this.openingPaise = 0,
   });
 
   final String memberId;
   final int moneyInPaise;
   final int paidPaise;
+
+  /// Their money in minus what they paid for the home, over every month
+  /// before this one.
+  final int openingPaise;
+
+  /// What is left of the money they put in after what they paid for the
+  /// home, carried from month to month; negative when they paid more than
+  /// they put in. The Family hisab's starting balance belongs to no one.
+  int get availablePaise => openingPaise + moneyInPaise - paidPaise;
 }
 
 /// A month of the passbook. Balances are calculated, never stored.
@@ -120,6 +131,7 @@ class MonthStatement {
     required this.moneyOutPaise,
     required this.entries,
     required this.byPerson,
+    this.personBalances = const [],
   });
 
   final int year;
@@ -133,6 +145,11 @@ class MonthStatement {
 
   /// People with an entry this month, in member order (removed people last).
   final List<PersonLine> byPerson;
+
+  /// People with an entry this month or money carried in from earlier
+  /// months, in member order (removed people last), each with what they
+  /// have left.
+  final List<PersonLine> personBalances;
 
   int get closingPaise => openingPaise + moneyInPaise - moneyOutPaise;
 }

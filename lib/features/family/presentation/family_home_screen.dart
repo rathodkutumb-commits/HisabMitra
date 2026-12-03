@@ -202,13 +202,13 @@ class _FamilyHomeScreenState extends ConsumerState<FamilyHomeScreen> {
                   ),
                 ],
               ),
-              if (s.byPerson.isNotEmpty) ...[
+              if (s.personBalances.isNotEmpty) ...[
                 SectionHeader(
                   title: l.familyByPerson,
                   padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
                 ),
                 _ByPersonCard(
-                  lines: s.byPerson,
+                  lines: s.personBalances,
                   name: (id) => d.memberName(id, l),
                   selected: _person,
                   onTap: (id) =>
@@ -267,9 +267,10 @@ class _FamilyHomeScreenState extends ConsumerState<FamilyHomeScreen> {
   }
 }
 
-/// Each person's part of the month: what they paid for the home, and the
-/// money they put in, so everyone sees their own share at a glance. Tapping
-/// a person lists only their entries; tapping them again lists everyone's.
+/// Each person's part of the month: what they carried in from earlier
+/// months, the money they put in, what they paid for the home, and what
+/// they have left. Tapping a person lists only their entries; tapping them
+/// again lists everyone's.
 class _ByPersonCard extends ConsumerWidget {
   const _ByPersonCard({
     required this.lines,
@@ -300,25 +301,37 @@ class _ByPersonCard extends ConsumerWidget {
               onTap: () => onTap(p.memberId),
               leading: InitialsAvatar(name: name(p.memberId)),
               title: Text(name(p.memberId)),
-              subtitle: p.moneyInPaise == 0
-                  ? null
-                  : Text(
-                      '${l.familyMoneyIn} + ${fmt.money(p.moneyInPaise)}',
-                      key: Key('family-person-in-${p.memberId}'),
-                      style: t.bodySmall?.copyWith(color: hm.income),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (p.openingPaise != 0)
+                    Text(
+                      '${l.familyOpening} ${fmt.money(p.openingPaise)}',
+                      key: Key('family-person-opening-${p.memberId}'),
+                      style: t.bodySmall,
                     ),
+                  Text(
+                    '${l.familyMoneyIn} + ${fmt.money(p.moneyInPaise)}',
+                    key: Key('family-person-in-${p.memberId}'),
+                    style: t.bodySmall?.copyWith(color: hm.income),
+                  ),
+                  Text(
+                    '${l.familyPaidForHome} − ${fmt.money(p.paidPaise)}',
+                    key: Key('family-person-paid-${p.memberId}'),
+                    style: t.bodySmall?.copyWith(color: hm.expense),
+                  ),
+                ],
+              ),
               trailing: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(l.familyPaidForHome, style: t.labelSmall),
+                  Text(l.familyAvailable, style: t.labelSmall),
                   Text(
-                    p.paidPaise == 0
-                        ? fmt.money(0)
-                        : '− ${fmt.money(p.paidPaise)}',
-                    key: Key('family-person-paid-${p.memberId}'),
+                    fmt.money(p.availablePaise),
+                    key: Key('family-person-available-${p.memberId}'),
                     style: t.titleSmall?.copyWith(
-                      color: p.paidPaise == 0 ? null : hm.expense,
+                      color: p.availablePaise < 0 ? hm.expense : null,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

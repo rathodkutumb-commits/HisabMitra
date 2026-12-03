@@ -37,6 +37,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Scrolls the passbook until [f] is built and on screen: the month
+  /// arrows are at the top ([up]), the entries below the "By person" card.
+  Future<void> scrollTo(WidgetTester tester, Finder f, {bool up = false}) =>
+      tester.dragUntilVisible(
+        f,
+        find.byType(ListView).last,
+        Offset(0, up ? 300 : -300),
+      );
+
   /// A button (of any style, with or without an icon) showing [label].
   Finder button(String label) => find.ancestor(
     of: find.text(label),
@@ -146,9 +155,23 @@ void main() {
     expect(text(tester, 'family-person-paid-$hemang'), contains('2,000'));
     expect(text(tester, 'family-person-in-$hemang'), contains('60,000'));
     expect(text(tester, 'family-person-paid-$rahul'), contains('7,500'));
-    // Rahul put no money in this month, so no money in line for him.
-    expect(find.byKey(Key('family-person-in-$rahul')), findsNothing);
+    expect(text(tester, 'family-person-in-$rahul'), contains('₹0.00'));
+    // Available = money in − paid for home: 60,000 − 2,000 for Hemang;
+    // Rahul paid 7,500 and put nothing in, so he is 7,500 short.
+    expect(text(tester, 'family-person-available-$hemang'), '₹58,000.00');
+    expect(text(tester, 'family-person-available-$rahul'), '-₹7,500.00');
+    expect(find.text('Available'), findsNWidgets(2));
     expect(text(tester, 'passbook-out'), contains('9,500'));
+    // Nothing carried in yet in the first month.
+    expect(find.byKey(Key('family-person-opening-$hemang')), findsNothing);
+
+    // Next month, with no entries, both still show what they have left.
+    await scrollTo(tester, find.byTooltip('Next month'), up: true);
+    await tap(tester, find.byTooltip('Next month'));
+    expect(text(tester, 'family-person-opening-$hemang'), contains('58,000'));
+    expect(text(tester, 'family-person-in-$hemang'), contains('₹0.00'));
+    expect(text(tester, 'family-person-available-$hemang'), '₹58,000.00');
+    expect(text(tester, 'family-person-available-$rahul'), '-₹7,500.00');
   });
 
   testApp('tapping a person lists only their entries', (tester) async {
@@ -179,9 +202,14 @@ void main() {
     // The filter stays on in a month where he has nothing, and its chip
     // clears it.
     await tap(tester, find.byKey(Key('family-person-$rahul')));
+    // Back up to the month arrows, scrolled out of view by the card.
+    await scrollTo(tester, find.byTooltip('Next month'), up: true);
     await tap(tester, find.byTooltip('Next month'));
+    // Both still show in the card (they carry a balance), so scroll down.
+    await scrollTo(tester, find.text('No entries this month yet'));
     expect(filter, findsOneWidget);
     expect(find.text('No entries this month yet'), findsOneWidget);
+    await scrollTo(tester, find.byTooltip('Previous month'), up: true);
     await tap(tester, find.byTooltip('Previous month'));
     expect(find.text('Salary'), findsNothing);
     await tap(tester, find.byTooltip('Clear filters'));

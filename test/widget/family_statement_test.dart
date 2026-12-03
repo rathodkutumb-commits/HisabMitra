@@ -52,7 +52,20 @@ void main() {
     expect(find.text('₹7,500.00'), findsWidgets);
     expect(find.text('₹74,500.00'), findsOneWidget);
     expect(find.text('By person'), findsOneWidget);
+    // The people are at the bottom of the statement.
+    await tester.dragUntilVisible(
+      find.byTooltip('Send on WhatsApp to Rahul Patel'),
+      find.byType(ListView).last,
+      const Offset(0, -300),
+    );
     expect(find.byTooltip('Send on WhatsApp to Rahul Patel'), findsOneWidget);
+    // Rahul: money in 10,000 − paid 7,500 = 2,500 left.
+    expect(
+      tester
+          .widget<Text>(find.byKey(Key('statement-person-${d.members[1].id}')))
+          .data,
+      contains('Available ₹2,500.00'),
+    );
     expect(find.byTooltip('Send on WhatsApp to Hemang'), findsNothing);
     expect(find.byTooltip('Send on WhatsApp to Priya Shah'), findsNothing);
     expect(find.byTooltip('Share'), findsOneWidget);

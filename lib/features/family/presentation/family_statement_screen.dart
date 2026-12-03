@@ -84,7 +84,7 @@ class FamilyStatementScreen extends ConsumerWidget {
 
     // Everyone still in the Family hisab, and removed people with entries
     // this month.
-    final lines = {for (final p in s.byPerson) p.memberId: p};
+    final lines = {for (final p in s.personBalances) p.memberId: p};
     final people = [
       for (final m in detail.members)
         if (m.status == 'active' || lines.containsKey(m.id)) m,
@@ -168,9 +168,18 @@ class FamilyStatementScreen extends ConsumerWidget {
               leading: InitialsAvatar(name: m.name),
               title: Text(name(m.id)),
               subtitle: Text(
-                '${l.familyMoneyIn} ${fmt.money(lines[m.id]?.moneyInPaise ?? 0)}'
-                ' · ${l.familyPaidForHome} '
-                '${fmt.money(lines[m.id]?.paidPaise ?? 0)}',
+                [
+                  if ((lines[m.id]?.openingPaise ?? 0) != 0)
+                    '${l.familyOpening} '
+                        '${fmt.money(lines[m.id]!.openingPaise)}',
+                  '${l.familyMoneyIn} '
+                      '${fmt.money(lines[m.id]?.moneyInPaise ?? 0)}',
+                  '${l.familyPaidForHome} '
+                      '${fmt.money(lines[m.id]?.paidPaise ?? 0)}',
+                  '${l.familyAvailable} '
+                      '${fmt.money(lines[m.id]?.availablePaise ?? 0)}',
+                ].join(' · '),
+                key: Key('statement-person-${m.id}'),
               ),
               trailing: m.phone == null || m.isSelf
                   ? null

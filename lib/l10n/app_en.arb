@@ -957,7 +957,8 @@
   "familyStatementTitle": "Family hisab statement",
   "familyByPerson": "By person",
   "familyPaidForHome": "Paid for home",
-  "familyPersonLine": "{name} — in {moneyIn} · paid {paid}",
+  "familyAvailable": "Available",
+  "familyPersonLine": "{name} — in {moneyIn} · paid {paid} · left {available}",
   "@familyPersonLine": {
     "placeholders": {
       "name": {
@@ -967,6 +968,29 @@
         "type": "String"
       },
       "paid": {
+        "type": "String"
+      },
+      "available": {
+        "type": "String"
+      }
+    }
+  },
+  "familyPersonLineCarried": "{name} — opening {opening} · in {moneyIn} · paid {paid} · left {available}",
+  "@familyPersonLineCarried": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "opening": {
+        "type": "String"
+      },
+      "moneyIn": {
+        "type": "String"
+      },
+      "paid": {
+        "type": "String"
+      },
+      "available": {
         "type": "String"
       }
     }

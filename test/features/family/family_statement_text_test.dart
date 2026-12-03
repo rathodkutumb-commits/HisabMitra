@@ -34,29 +34,31 @@ void main() {
   );
 
   // The Task 3 fixture: November 2026 at Home.
-  final november = passbookMonth(
+  final entries = [
+    e('1', 'you', FamilyEntryKind.salary, 6000000, 1),
+    e('2', 'rahul', FamilyEntryKind.salary, 3500000, 1),
+    e('3', 'you', FamilyEntryKind.extraIncome, 500000, 10),
+    e('4', 'rahul', FamilyEntryKind.contribution, 1000000, 12),
+    e('5', 'you', FamilyEntryKind.expense, 5200000, 5, category: 'Rent'),
+    e('6', 'rahul', FamilyEntryKind.expense, 2650000, 20, category: 'Food'),
+  ];
+  MonthStatement at(int month) => passbookMonth(
     startingBalancePaise: 1200000,
-    entries: [
-      e('1', 'you', FamilyEntryKind.salary, 6000000, 1),
-      e('2', 'rahul', FamilyEntryKind.salary, 3500000, 1),
-      e('3', 'you', FamilyEntryKind.extraIncome, 500000, 10),
-      e('4', 'rahul', FamilyEntryKind.contribution, 1000000, 12),
-      e('5', 'you', FamilyEntryKind.expense, 5200000, 5, category: 'Rent'),
-      e('6', 'rahul', FamilyEntryKind.expense, 2650000, 20, category: 'Food'),
-    ],
+    entries: entries,
     memberOrder: const ['you', 'rahul'],
     year: 2026,
-    month: 11,
+    month: month,
   );
+  final november = at(11);
   String name(String id) => id == 'you' ? 'You' : 'Rahul Patel';
 
-  String text(String language) => familyStatementText(
+  String text(String language, {MonthStatement? s}) => familyStatementText(
     lookupAppLocalizations(Locale(language)),
     Formatters(
       AppPreferences.fromMap(const {}).copyWith(languageCode: language),
     ),
     familyName: 'Home',
-    s: november,
+    s: s ?? november,
     name: name,
   );
 
@@ -71,9 +73,29 @@ void main() {
         'Money out: ₹78,500.00',
         'Closing balance: ₹43,500.00',
         '*By person*',
-        'You — in ₹65,000.00 · paid ₹52,000.00',
-        'Rahul Patel — in ₹45,000.00 · paid ₹26,500.00',
+        'You — in ₹65,000.00 · paid ₹52,000.00 · left ₹13,000.00',
+        'Rahul Patel — in ₹45,000.00 · paid ₹26,500.00 · left ₹18,500.00',
       ]),
+    );
+  });
+
+  test('the next month carries what each person has left', () {
+    final lines = text('en', s: at(12)).split('\n');
+    expect(
+      lines,
+      containsAllInOrder([
+        '*By person*',
+        'You — opening ₹13,000.00 · in ₹0.00 · paid ₹0.00 · left ₹13,000.00',
+        'Rahul Patel — opening ₹18,500.00 · in ₹0.00 · paid ₹0.00 · '
+            'left ₹18,500.00',
+      ]),
+    );
+    expect(
+      text('gu', s: at(12)).split('\n'),
+      contains(
+        'You — ઉઘડતી સિલક ₹13,000.00 · જમા ₹0.00 · ખર્ચ ₹0.00 · '
+        'બાકી રહ્યા ₹13,000.00',
+      ),
     );
   });
 
@@ -88,7 +110,7 @@ void main() {
         'ખર્ચ: ₹78,500.00',
         'બંધ સિલક: ₹43,500.00',
         '*વ્યક્તિ મુજબ*',
-        'You — જમા ₹65,000.00 · ખર્ચ ₹52,000.00',
+        'You — જમા ₹65,000.00 · ખર્ચ ₹52,000.00 · બાકી રહ્યા ₹13,000.00',
       ]),
     );
   });
@@ -124,7 +146,17 @@ void main() {
       ['Money in (credit)', 'Money out (debit)', 'By person'],
     );
     final byPerson = doc.blocks.whereType<TableBlock>().last;
-    expect(byPerson.rows.first, ['You', '₹65,000.00', '₹52,000.00']);
+    expect(byPerson.headers, [
+      'Person',
+      'Opening balance',
+      'Money in',
+      'Paid for home',
+      'Available',
+    ]);
+    expect(byPerson.rows, [
+      ['You', '₹0.00', '₹65,000.00', '₹52,000.00', '₹13,000.00'],
+      ['Rahul Patel', '₹0.00', '₹45,000.00', '₹26,500.00', '₹18,500.00'],
+    ]);
     expect(PdfReportRenderer(fontFamily: 'Poppins').pageCount(doc), 1);
   });
 

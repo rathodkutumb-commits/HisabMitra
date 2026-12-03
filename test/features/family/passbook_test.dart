@@ -58,6 +58,11 @@ void main() {
       [('you', 6500000, 5200000), ('rahul', 4500000, 2650000)],
     );
     expect(
+      [for (final p in s.byPerson) p.availablePaise],
+      [1300000, 1850000],
+      reason: 'money in − paid for home',
+    );
+    expect(
       s.entries.first.date,
       DateTime(2026, 11, 20),
       reason: 'newest first',
@@ -112,6 +117,40 @@ void main() {
     expect(s.closingPaise, 4250000);
     expect(s.entries, isEmpty);
     expect(s.byPerson, isEmpty);
+    // Each person's balance carries too: November's money in − paid, less
+    // what "you" paid in December.
+    expect(
+      [
+        for (final p in s.personBalances)
+          (p.memberId, p.openingPaise, p.availablePaise),
+      ],
+      [('you', 1200000, 1200000), ('rahul', 1850000, 1850000)],
+    );
+    // People's balances and the starting balance make up the closing one.
+    expect(
+      start + s.personBalances.fold(0, (sum, p) => sum + p.availablePaise),
+      s.closingPaise,
+    );
+  });
+
+  test("a person's balance adds the month to what they carried in", () {
+    final s = month(
+      [
+        ...november,
+        e('7', 'you', FamilyEntryKind.expense, 100000, DateTime(2026, 12, 3)),
+      ],
+      2026,
+      12,
+    );
+    expect(
+      [
+        for (final p in s.personBalances)
+          (p.memberId, p.openingPaise, p.paidPaise, p.availablePaise),
+      ],
+      [('you', 1300000, 100000, 1200000), ('rahul', 1850000, 0, 1850000)],
+    );
+    // The statement's "By person" stays the month's entries only.
+    expect([for (final p in s.byPerson) p.memberId], ['you']);
   });
 
   test(

@@ -1418,8 +1418,27 @@ class AppLocalizationsGu extends AppLocalizations {
   String get familyPaidForHome => 'ઘર માટે ચૂકવ્યા';
 
   @override
-  String familyPersonLine(String name, String moneyIn, String paid) {
-    return '$name — જમા $moneyIn · ખર્ચ $paid';
+  String get familyAvailable => 'બાકી રહ્યા';
+
+  @override
+  String familyPersonLine(
+    String name,
+    String moneyIn,
+    String paid,
+    String available,
+  ) {
+    return '$name — જમા $moneyIn · ખર્ચ $paid · બાકી રહ્યા $available';
+  }
+
+  @override
+  String familyPersonLineCarried(
+    String name,
+    String opening,
+    String moneyIn,
+    String paid,
+    String available,
+  ) {
+    return '$name — ઉઘડતી સિલક $opening · જમા $moneyIn · ખર્ચ $paid · બાકી રહ્યા $available';
   }
 
   @override

@@ -1422,8 +1422,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyPaidForHome => 'Paid for home';
 
   @override
-  String familyPersonLine(String name, String moneyIn, String paid) {
-    return '$name — in $moneyIn · paid $paid';
+  String get familyAvailable => 'Available';
+
+  @override
+  String familyPersonLine(
+    String name,
+    String moneyIn,
+    String paid,
+    String available,
+  ) {
+    return '$name — in $moneyIn · paid $paid · left $available';
+  }
+
+  @override
+  String familyPersonLineCarried(
+    String name,
+    String opening,
+    String moneyIn,
+    String paid,
+    String available,
+  ) {
+    return '$name — opening $opening · in $moneyIn · paid $paid · left $available';
   }
 
   @override

@@ -6,6 +6,8 @@ import 'family_models.dart';
 /// the starting balance plus everything that came in, minus everything that
 /// went out, **before** the month; the closing balance adds the month's own
 /// money in and out. Editing or moving any entry changes every later month.
+/// Each person's balance carries the same way (their money in minus what
+/// they paid for the home), without the starting balance.
 MonthStatement passbookMonth({
   required int startingBalancePaise,
   required List<FamilyEntry> entries,
@@ -19,9 +21,11 @@ MonthStatement passbookMonth({
   var moneyOut = 0;
   final inMonth = <FamilyEntry>[];
   final people = <String, (int, int)>{};
+  final carried = <String, int>{};
   for (final e in entries) {
     if (e.date.isBefore(range.start)) {
       opening += e.signedPaise;
+      carried[e.memberId] = (carried[e.memberId] ?? 0) + e.signedPaise;
     } else if (e.date.isBefore(range.endExclusive)) {
       inMonth.add(e);
       final (inSoFar, paidSoFar) = people[e.memberId] ?? (0, 0);
@@ -35,12 +39,18 @@ MonthStatement passbookMonth({
     }
   }
   inMonth.sort(newestFamilyEntryFirst);
-  final ordered = [
+  List<String> inMemberOrder(Iterable<String> ids) => [
     for (final id in memberOrder)
-      if (people.containsKey(id)) id,
-    for (final id in people.keys)
+      if (ids.contains(id)) id,
+    for (final id in ids)
       if (!memberOrder.contains(id)) id,
   ];
+  PersonLine line(String id) => PersonLine(
+    memberId: id,
+    moneyInPaise: people[id]?.$1 ?? 0,
+    paidPaise: people[id]?.$2 ?? 0,
+    openingPaise: carried[id] ?? 0,
+  );
   return MonthStatement(
     year: year,
     month: month,
@@ -48,13 +58,14 @@ MonthStatement passbookMonth({
     moneyInPaise: moneyIn,
     moneyOutPaise: moneyOut,
     entries: inMonth,
-    byPerson: [
-      for (final id in ordered)
-        PersonLine(
-          memberId: id,
-          moneyInPaise: people[id]!.$1,
-          paidPaise: people[id]!.$2,
-        ),
+    byPerson: [for (final id in inMemberOrder(people.keys)) line(id)],
+    personBalances: [
+      for (final id in inMemberOrder({
+        ...people.keys,
+        for (final MapEntry(:key, :value) in carried.entries)
+          if (value != 0) key,
+      }))
+        line(id),
     ],
   );
 }

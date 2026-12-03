@@ -54,15 +54,24 @@ String familyStatementText(
     '${l.familyMoneyIn}: ${fmt.money(s.moneyInPaise)}',
     '${l.familyMoneyOut}: ${fmt.money(s.moneyOutPaise)}',
     '${l.familyClosing}: ${fmt.money(s.closingPaise)}',
-    if (s.byPerson.isNotEmpty) ...[
+    if (s.personBalances.isNotEmpty) ...[
       '',
       '*${l.familyByPerson}*',
-      for (final p in s.byPerson)
-        l.familyPersonLine(
-          name(p.memberId),
-          fmt.money(p.moneyInPaise),
-          fmt.money(p.paidPaise),
-        ),
+      for (final p in s.personBalances)
+        p.openingPaise == 0
+            ? l.familyPersonLine(
+                name(p.memberId),
+                fmt.money(p.moneyInPaise),
+                fmt.money(p.paidPaise),
+                fmt.money(p.availablePaise),
+              )
+            : l.familyPersonLineCarried(
+                name(p.memberId),
+                fmt.money(p.openingPaise),
+                fmt.money(p.moneyInPaise),
+                fmt.money(p.paidPaise),
+                fmt.money(p.availablePaise),
+              ),
     ],
   ].join('\n');
 }
@@ -110,17 +119,25 @@ ReportDocument familyStatementDocument(
       ),
       HeadingBlock(l.familyByPerson),
       TableBlock(
-        headers: [l.familyPerson, l.familyMoneyIn, l.familyPaidForHome],
+        headers: [
+          l.familyPerson,
+          l.familyOpening,
+          l.familyMoneyIn,
+          l.familyPaidForHome,
+          l.familyAvailable,
+        ],
         rows: [
-          for (final p in s.byPerson)
+          for (final p in s.personBalances)
             [
               name(p.memberId),
+              fmt.money(p.openingPaise),
               fmt.money(p.moneyInPaise),
               fmt.money(p.paidPaise),
+              fmt.money(p.availablePaise),
             ],
         ],
-        numericColumns: const {1, 2},
-        flex: const [3, 2, 2],
+        numericColumns: const {1, 2, 3, 4},
+        flex: const [3, 2, 2, 2, 2],
       ),
     ],
   );

@@ -2475,11 +2475,34 @@ abstract class AppLocalizations {
   /// **'Paid for home'**
   String get familyPaidForHome;
 
+  /// No description provided for @familyAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get familyAvailable;
+
   /// No description provided for @familyPersonLine.
   ///
   /// In en, this message translates to:
-  /// **'{name} — in {moneyIn} · paid {paid}'**
-  String familyPersonLine(String name, String moneyIn, String paid);
+  /// **'{name} — in {moneyIn} · paid {paid} · left {available}'**
+  String familyPersonLine(
+    String name,
+    String moneyIn,
+    String paid,
+    String available,
+  );
+
+  /// No description provided for @familyPersonLineCarried.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} — opening {opening} · in {moneyIn} · paid {paid} · left {available}'**
+  String familyPersonLineCarried(
+    String name,
+    String opening,
+    String moneyIn,
+    String paid,
+    String available,
+  );
 
   /// No description provided for @familySendWhatsApp.
   ///
