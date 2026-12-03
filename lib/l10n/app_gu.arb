@@ -391,8 +391,6 @@
   "familyAllEntries": "બધી એન્ટ્રી",
   "familyPaidForHome": "ઘર માટે ચૂકવ્યા",
   "familyAvailable": "બાકી રહ્યા",
-  "familyPersonLine": "{name} — જમા {moneyIn} · ખર્ચ {paid} · બાકી રહ્યા {available}",
-  "familyPersonLineCarried": "{name} — ઉઘડતી સિલક {opening} · જમા {moneyIn} · ખર્ચ {paid} · બાકી રહ્યા {available}",
   "familySendWhatsApp": "{name}ને WhatsApp પર મોકલો",
   "familyMoneyInCredit": "જમા (આવક)",
   "familyMoneyOutDebit": "ખર્ચ (ઉધાર)",

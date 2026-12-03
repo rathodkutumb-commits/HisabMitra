@@ -27,9 +27,16 @@ class PageBreakBlock extends ReportBlock {
   const PageBreakBlock();
 }
 
+/// What an amount means, for its colour: money in is green and money out
+/// red, as in the app.
+enum AmountTone { plain, moneyIn, moneyOut }
+
 class KeyValueBlock extends ReportBlock {
-  const KeyValueBlock(this.rows);
+  const KeyValueBlock(this.rows, {this.toneOf});
   final List<(String, String)> rows;
+
+  /// The colour of row `i`'s value; plain when null.
+  final AmountTone Function(int row)? toneOf;
 }
 
 class TableBlock extends ReportBlock {
@@ -38,6 +45,7 @@ class TableBlock extends ReportBlock {
     required this.rows,
     this.numericColumns = const {},
     this.flex,
+    this.toneOf,
   });
   final List<String> headers;
   final List<List<String>> rows;
@@ -45,6 +53,9 @@ class TableBlock extends ReportBlock {
 
   /// Relative column widths; equal when null.
   final List<int>? flex;
+
+  /// The colour of a body cell; plain when null.
+  final AmountTone Function(int row, int column)? toneOf;
 }
 
 class ReportDocument {
@@ -94,6 +105,13 @@ class PdfReportRenderer {
   Color get _muted => _c.onSurfaceVariant;
   Color get _rule => _c.outlineVariant;
   Color get _zebra => _c.background;
+
+  /// The colour of an amount, or null for the style's own colour.
+  Color? _toneColor(AmountTone tone) => switch (tone) {
+    AmountTone.plain => null,
+    AmountTone.moneyIn => PaletteSpec.moneyIn,
+    AmountTone.moneyOut => _c.expense,
+  };
 
   TextStyle _style(
     double size, {
@@ -190,12 +208,14 @@ class PdfReportRenderer {
         case NoteBlock(:final text):
           final tp = _paint(text, _style(8.5, color: _muted), contentW);
           add((c, at) => tp.paint(c, Offset(_margin, at)), tp.height + 6);
-        case KeyValueBlock(:final rows):
-          for (final (k, v) in rows) {
+        case KeyValueBlock(:final rows, :final toneOf):
+          for (var r = 0; r < rows.length; r++) {
+            final (k, v) = rows[r];
             final kp = _paint(k, _style(10, color: _muted), contentW * 0.6);
+            final tone = toneOf?.call(r) ?? AmountTone.plain;
             final vp = _paint(
               v,
-              _style(10, weight: FontWeight.w600),
+              _style(10, weight: FontWeight.w600, color: _toneColor(tone)),
               contentW * 0.4,
               align: TextAlign.right,
             );
@@ -217,6 +237,7 @@ class PdfReportRenderer {
           :final rows,
           :final numericColumns,
           :final flex,
+          :final toneOf,
         ):
           final weights = flex ?? List.filled(headers.length, 1);
           final total = weights.fold<int>(0, (a, b) => a + b);
@@ -236,8 +257,9 @@ class PdfReportRenderer {
             List<String> cells,
             TextStyle style,
             Color? bg,
-            double h,
-          ) {
+            double h, {
+            AmountTone Function(int column)? tone,
+          }) {
             if (bg != null) {
               c.drawRect(
                 Rect.fromLTWH(_margin, at, contentW, h),
@@ -247,9 +269,10 @@ class PdfReportRenderer {
             var x = _margin;
             for (var i = 0; i < cells.length; i++) {
               final numeric = numericColumns.contains(i);
+              final color = _toneColor(tone?.call(i) ?? AmountTone.plain);
               final tp = _paint(
                 cells[i],
-                style,
+                color == null ? style : style.copyWith(color: color),
                 widths[i] - 8,
                 align: numeric ? TextAlign.right : TextAlign.left,
                 maxLines: 3,
@@ -284,7 +307,19 @@ class PdfReportRenderer {
             }
             final cells = rows[r];
             final zebra = r.isOdd ? _zebra : null;
-            add((c, at) => drawRow(c, at, cells, style, zebra, h), h);
+            final row = r;
+            add(
+              (c, at) => drawRow(
+                c,
+                at,
+                cells,
+                style,
+                zebra,
+                h,
+                tone: toneOf == null ? null : (col) => toneOf(row, col),
+              ),
+              h,
+            );
           }
           y += 6;
       }

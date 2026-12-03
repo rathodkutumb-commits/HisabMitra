@@ -2487,29 +2487,6 @@ abstract class AppLocalizations {
   /// **'Available'**
   String get familyAvailable;
 
-  /// No description provided for @familyPersonLine.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} — in {moneyIn} · paid {paid} · left {available}'**
-  String familyPersonLine(
-    String name,
-    String moneyIn,
-    String paid,
-    String available,
-  );
-
-  /// No description provided for @familyPersonLineCarried.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} — opening {opening} · in {moneyIn} · paid {paid} · left {available}'**
-  String familyPersonLineCarried(
-    String name,
-    String opening,
-    String moneyIn,
-    String paid,
-    String available,
-  );
-
   /// No description provided for @familySendWhatsApp.
   ///
   /// In en, this message translates to:

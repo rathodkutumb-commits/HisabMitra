@@ -39,7 +39,12 @@ List<(String, int)> moneyOutByCategory(MonthStatement s, String languageCode) {
     ..sort((a, b) => b.$2.compareTo(a.$2));
 }
 
-/// Short statement for WhatsApp (*bold* headers).
+/// The line that frames the month's totals in the WhatsApp text: short
+/// enough to stay on one line on a narrow phone.
+const statementRule = '━━━━━━━━━━━━━━';
+
+/// Short statement for WhatsApp: the month's totals, then one block per
+/// person. WhatsApp shows `*text*` in bold and `_text_` in italics.
 String familyStatementText(
   AppLocalizations l,
   Formatters fmt, {
@@ -50,28 +55,27 @@ String familyStatementText(
   final month = fmt.monthYear(DateTime(s.year, s.month));
   return [
     '🏠 *$familyName — $month*',
-    '${l.familyOpening}: ${fmt.money(s.openingPaise)}',
-    '${l.familyMoneyIn}: ${fmt.money(s.moneyInPaise)}',
-    '${l.familyMoneyOut}: ${fmt.money(s.moneyOutPaise)}',
-    '${l.familyClosing}: ${fmt.money(s.closingPaise)}',
+    '📒 _${l.familyStatementTitle}_',
+    statementRule,
+    '📂 ${l.familyOpening}: ${fmt.money(s.openingPaise)}',
+    '💰 ${l.familyMoneyIn}: *${fmt.money(s.moneyInPaise)}*',
+    '💸 ${l.familyMoneyOut}: *${fmt.money(s.moneyOutPaise)}*',
+    '🏦 ${l.familyClosing}: *${fmt.money(s.closingPaise)}*',
+    statementRule,
     if (s.personBalances.isNotEmpty) ...[
       '',
-      '*${l.familyByPerson}*',
-      for (final p in s.personBalances)
-        p.openingPaise == 0
-            ? l.familyPersonLine(
-                name(p.memberId),
-                fmt.money(p.moneyInPaise),
-                fmt.money(p.paidPaise),
-                fmt.money(p.availablePaise),
-              )
-            : l.familyPersonLineCarried(
-                name(p.memberId),
-                fmt.money(p.openingPaise),
-                fmt.money(p.moneyInPaise),
-                fmt.money(p.paidPaise),
-                fmt.money(p.availablePaise),
-              ),
+      '👥 *${l.familyByPerson}*',
+      for (final p in s.personBalances) ...[
+        '',
+        '👤 *${name(p.memberId)}*',
+        if (p.openingPaise != 0)
+          '├ 📂 ${l.familyOpening}: ${fmt.money(p.openingPaise)}',
+        '├ 💰 ${l.familyMoneyIn}: ${fmt.money(p.moneyInPaise)}',
+        '├ 💸 ${l.familyMoneyOut}: ${fmt.money(p.paidPaise)}',
+        // Paid more than they put in: the app shows this in red.
+        '└ ${p.availablePaise < 0 ? '⚠️' : '✅'} '
+            '${l.familyAvailable}: *${fmt.money(p.availablePaise)}*',
+      ],
     ],
   ].join('\n');
 }
@@ -85,18 +89,30 @@ ReportDocument familyStatementDocument(
   required String Function(String memberId) name,
 }) {
   final month = fmt.monthYear(DateTime(s.year, s.month));
+  // A balance is red only when it is below zero.
+  AmountTone balance(int paise) =>
+      paise < 0 ? AmountTone.moneyOut : AmountTone.plain;
+  final people = s.personBalances;
   return ReportDocument(
     title: '$familyName — $month',
     subtitle: l.familyStatementTitle,
     footer: l.generatedOn(fmt.dateTime(DateTime.now())),
     pageLabel: (page, total) => l.pageOf(page, total),
     blocks: [
-      KeyValueBlock([
-        (l.familyOpening, fmt.money(s.openingPaise)),
-        (l.familyMoneyInCredit, fmt.money(s.moneyInPaise)),
-        (l.familyMoneyOutDebit, fmt.money(s.moneyOutPaise)),
-        (l.familyClosing, fmt.money(s.closingPaise)),
-      ]),
+      KeyValueBlock(
+        [
+          (l.familyOpening, fmt.money(s.openingPaise)),
+          (l.familyMoneyInCredit, fmt.money(s.moneyInPaise)),
+          (l.familyMoneyOutDebit, fmt.money(s.moneyOutPaise)),
+          (l.familyClosing, fmt.money(s.closingPaise)),
+        ],
+        toneOf: (row) => switch (row) {
+          0 => balance(s.openingPaise),
+          1 => AmountTone.moneyIn,
+          2 => AmountTone.moneyOut,
+          _ => balance(s.closingPaise),
+        },
+      ),
       HeadingBlock(l.familyMoneyInCredit),
       TableBlock(
         headers: [l.familyPerson, l.familyKind, l.amount],
@@ -106,6 +122,8 @@ ReportDocument familyStatementDocument(
         ],
         numericColumns: const {2},
         flex: const [3, 3, 2],
+        toneOf: (_, column) =>
+            column == 2 ? AmountTone.moneyIn : AmountTone.plain,
       ),
       HeadingBlock(l.familyMoneyOutDebit),
       TableBlock(
@@ -116,6 +134,8 @@ ReportDocument familyStatementDocument(
         ],
         numericColumns: const {1},
         flex: const [5, 2],
+        toneOf: (_, column) =>
+            column == 1 ? AmountTone.moneyOut : AmountTone.plain,
       ),
       HeadingBlock(l.familyByPerson),
       TableBlock(
@@ -127,7 +147,7 @@ ReportDocument familyStatementDocument(
           l.familyAvailable,
         ],
         rows: [
-          for (final p in s.personBalances)
+          for (final p in people)
             [
               name(p.memberId),
               fmt.money(p.openingPaise),
@@ -138,6 +158,13 @@ ReportDocument familyStatementDocument(
         ],
         numericColumns: const {1, 2, 3, 4},
         flex: const [3, 2, 2, 2, 2],
+        toneOf: (row, column) => switch (column) {
+          1 => balance(people[row].openingPaise),
+          2 => AmountTone.moneyIn,
+          3 => AmountTone.moneyOut,
+          4 => balance(people[row].availablePaise),
+          _ => AmountTone.plain,
+        },
       ),
       // Every entry of the month on its own page, newest first, as in the
       // app: money in shows its kind, money out its category.
@@ -158,6 +185,11 @@ ReportDocument familyStatementDocument(
           ],
           numericColumns: const {4},
           flex: const [2, 3, 3, 4, 3],
+          toneOf: (row, column) => column != 4
+              ? AmountTone.plain
+              : s.entries[row].kind.isMoneyIn
+              ? AmountTone.moneyIn
+              : AmountTone.moneyOut,
         ),
       ],
     ],

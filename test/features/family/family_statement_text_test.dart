@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hisabmitra/features/family/data/family_statement_export.dart';
@@ -63,20 +65,27 @@ void main() {
   );
 
   test('the WhatsApp text adds up in English', () {
-    final lines = text('en').split('\n');
-    expect(lines.first, '🏠 *Home — November 2026*');
-    expect(
-      lines,
-      containsAllInOrder([
-        'Opening balance: ₹12,000.00',
-        'Money in: ₹1,10,000.00',
-        'Money out: ₹78,500.00',
-        'Closing balance: ₹43,500.00',
-        '*By person*',
-        'You — in ₹65,000.00 · paid ₹52,000.00 · left ₹13,000.00',
-        'Rahul Patel — in ₹45,000.00 · paid ₹26,500.00 · left ₹18,500.00',
-      ]),
-    );
+    expect(text('en'), '''
+🏠 *Home — November 2026*
+📒 _Family hisab statement_
+$statementRule
+📂 Opening balance: ₹12,000.00
+💰 Money in: *₹1,10,000.00*
+💸 Money out: *₹78,500.00*
+🏦 Closing balance: *₹43,500.00*
+$statementRule
+
+👥 *By person*
+
+👤 *You*
+├ 💰 Money in: ₹65,000.00
+├ 💸 Money out: ₹52,000.00
+└ ✅ Available: *₹13,000.00*
+
+👤 *Rahul Patel*
+├ 💰 Money in: ₹45,000.00
+├ 💸 Money out: ₹26,500.00
+└ ✅ Available: *₹18,500.00*''');
   });
 
   test('the next month carries what each person has left', () {
@@ -84,19 +93,39 @@ void main() {
     expect(
       lines,
       containsAllInOrder([
-        '*By person*',
-        'You — opening ₹13,000.00 · in ₹0.00 · paid ₹0.00 · left ₹13,000.00',
-        'Rahul Patel — opening ₹18,500.00 · in ₹0.00 · paid ₹0.00 · '
-            'left ₹18,500.00',
+        '👤 *You*',
+        '├ 📂 Opening balance: ₹13,000.00',
+        '├ 💰 Money in: ₹0.00',
+        '├ 💸 Money out: ₹0.00',
+        '└ ✅ Available: *₹13,000.00*',
+        '👤 *Rahul Patel*',
+        '├ 📂 Opening balance: ₹18,500.00',
       ]),
     );
     expect(
       text('gu', s: at(12)).split('\n'),
-      contains(
-        'You — ઉઘડતી સિલક ₹13,000.00 · જમા ₹0.00 · ખર્ચ ₹0.00 · '
-        'બાકી રહ્યા ₹13,000.00',
-      ),
+      containsAllInOrder([
+        '👤 *You*',
+        '├ 📂 ઉઘડતી સિલક: ₹13,000.00',
+        '└ ✅ બાકી રહ્યા: *₹13,000.00*',
+      ]),
     );
+  });
+
+  test('someone who paid more than they put in gets a warning', () {
+    final s = passbookMonth(
+      startingBalancePaise: 0,
+      entries: [
+        e('1', 'you', FamilyEntryKind.salary, 100000, 1),
+        e('2', 'you', FamilyEntryKind.expense, 150000, 2, category: 'Food'),
+      ],
+      memberOrder: const ['you'],
+      year: 2026,
+      month: 11,
+    );
+    final last = text('en', s: s).split('\n').last;
+    expect(last, startsWith('└ ⚠️ Available: *'));
+    expect(last, contains('500.00'));
   });
 
   test('the WhatsApp text in Gujarati', () {
@@ -105,12 +134,18 @@ void main() {
     expect(
       lines,
       containsAllInOrder([
-        'ઉઘડતી સિલક: ₹12,000.00',
-        'જમા: ₹1,10,000.00',
-        'ખર્ચ: ₹78,500.00',
-        'બંધ સિલક: ₹43,500.00',
-        '*વ્યક્તિ મુજબ*',
-        'You — જમા ₹65,000.00 · ખર્ચ ₹52,000.00 · બાકી રહ્યા ₹13,000.00',
+        '📒 _પરિવારના હિસાબનું સ્ટેટમેન્ટ_',
+        statementRule,
+        '📂 ઉઘડતી સિલક: ₹12,000.00',
+        '💰 જમા: *₹1,10,000.00*',
+        '💸 ખર્ચ: *₹78,500.00*',
+        '🏦 બંધ સિલક: *₹43,500.00*',
+        statementRule,
+        '👥 *વ્યક્તિ મુજબ*',
+        '👤 *You*',
+        '├ 💰 જમા: ₹65,000.00',
+        '├ 💸 ખર્ચ: ₹52,000.00',
+        '└ ✅ બાકી રહ્યા: *₹13,000.00*',
       ]),
     );
   });
@@ -171,6 +206,36 @@ void main() {
       ['Nov 1', 'Rahul Patel', 'Salary', '', '+ ₹35,000.00'],
       ['Nov 1', 'You', 'Salary', '', '+ ₹60,000.00'],
     ]);
+
+    // Money in is green and money out red, as in the app.
+    const plain = AmountTone.plain;
+    const moneyIn = AmountTone.moneyIn;
+    const moneyOut = AmountTone.moneyOut;
+    final summary = doc.blocks.whereType<KeyValueBlock>().single;
+    expect([for (var r = 0; r < 4; r++) summary.toneOf!(r)], [
+      plain,
+      moneyIn,
+      moneyOut,
+      plain,
+    ]);
+    expect([for (var c = 0; c < 3; c++) tables[0].toneOf!(0, c)], [
+      plain,
+      plain,
+      moneyIn,
+    ]);
+    expect(tables[1].toneOf!(0, 1), moneyOut);
+    expect([for (var c = 0; c < 5; c++) byPerson.toneOf!(0, c)], [
+      plain,
+      plain,
+      moneyIn,
+      moneyOut,
+      plain,
+    ]);
+    expect(
+      [for (var r = 0; r < all.rows.length; r++) all.toneOf!(r, 4)],
+      [moneyOut, moneyIn, moneyIn, moneyOut, moneyIn, moneyIn],
+    );
+    expect(all.toneOf!(0, 3), plain);
     expect(
       doc.blocks.indexWhere((b) => b is PageBreakBlock),
       doc.blocks.indexWhere(
@@ -179,6 +244,46 @@ void main() {
           1,
     );
     expect(PdfReportRenderer(fontFamily: 'Poppins').pageCount(doc), 2);
+  });
+
+  test('a balance below zero is red in the PDF', () {
+    final s = passbookMonth(
+      startingBalancePaise: 0,
+      entries: [
+        e('1', 'you', FamilyEntryKind.salary, 100000, 1),
+        e('2', 'you', FamilyEntryKind.expense, 150000, 2, category: 'Food'),
+      ],
+      memberOrder: const ['you'],
+      year: 2026,
+      month: 11,
+    );
+    final doc = familyStatementDocument(
+      lookupAppLocalizations(const Locale('en')),
+      Formatters(AppPreferences.fromMap(const {})),
+      familyName: 'Home',
+      s: s,
+      name: name,
+    );
+    final summary = doc.blocks.whereType<KeyValueBlock>().single;
+    expect(summary.toneOf!(3), AmountTone.moneyOut);
+    final byPerson = doc.blocks.whereType<TableBlock>().toList()[2];
+    expect(byPerson.toneOf!(0, 4), AmountTone.moneyOut);
+  });
+
+  testWidgets('the PDF statement renders with its coloured amounts', (
+    tester,
+  ) async {
+    final doc = familyStatementDocument(
+      lookupAppLocalizations(const Locale('gu')),
+      Formatters(AppPreferences.fromMap(const {}).copyWith(languageCode: 'gu')),
+      familyName: 'Home',
+      s: november,
+      name: name,
+    );
+    final bytes = await tester.runAsync(
+      () => PdfReportRenderer(fontFamily: 'Poppins').render(doc),
+    );
+    expect(ascii.decode(bytes!.sublist(0, 4)), '%PDF');
   });
 
   test('a month without entries has no entries page', () {

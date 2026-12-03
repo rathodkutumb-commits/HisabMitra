@@ -1428,27 +1428,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyAvailable => 'Available';
 
   @override
-  String familyPersonLine(
-    String name,
-    String moneyIn,
-    String paid,
-    String available,
-  ) {
-    return '$name — in $moneyIn · paid $paid · left $available';
-  }
-
-  @override
-  String familyPersonLineCarried(
-    String name,
-    String opening,
-    String moneyIn,
-    String paid,
-    String available,
-  ) {
-    return '$name — opening $opening · in $moneyIn · paid $paid · left $available';
-  }
-
-  @override
   String familySendWhatsApp(String name) {
     return 'Send on WhatsApp to $name';
   }
