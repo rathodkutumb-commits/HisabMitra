@@ -154,9 +154,13 @@ class GroupDetailScreen extends ConsumerWidget {
 }
 
 class _GroupHeader extends StatelessWidget {
-  const _GroupHeader({required this.detail});
+  const _GroupHeader({required this.detail, this.showPaidByEach = false});
 
   final GroupDetail detail;
+
+  /// Adds a row with how much each member has paid for the group's
+  /// expenses (these add up to the total spent).
+  final bool showPaidByEach;
 
   @override
   Widget build(BuildContext context) {
@@ -165,57 +169,142 @@ class _GroupHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final self = detail.selfMember;
     final net = self == null ? 0 : detail.netBalances[self.id] ?? 0;
+    // Active members, plus removed members who paid for something.
+    final payers = [
+      for (final m in detail.allMembers.values)
+        if (detail.members.contains(m) ||
+            (detail.memberTotals[m.id]?.paidPaise ?? 0) != 0)
+          m,
+    ];
+    final totals = Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l.totalSpent,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: hm.onHero.withValues(alpha: 0.8),
+                ),
+              ),
+              AmountText(
+                detail.totalSpentPaise,
+                color: hm.onHero,
+                style: theme.textTheme.titleLarge,
+              ),
+              Text(
+                l.memberCount(detail.members.length),
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: hm.onHero.withValues(alpha: 0.8),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              net > 0
+                  ? l.youAreOwed
+                  : net < 0
+                  ? l.youOwe
+                  : l.settledUp,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: hm.onHero.withValues(alpha: 0.8),
+              ),
+            ),
+            AmountText(
+              net.abs(),
+              color: hm.highlight,
+              style: theme.textTheme.titleLarge,
+            ),
+          ],
+        ),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: HeroCard(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: !showPaidByEach || payers.isEmpty
+            ? totals
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  totals,
+                  Divider(height: 20, color: hm.onHero.withValues(alpha: 0.3)),
                   Text(
-                    l.totalSpent,
+                    l.groupPaidByEach,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: hm.onHero.withValues(alpha: 0.8),
                     ),
                   ),
-                  AmountText(
-                    detail.totalSpentPaise,
-                    color: hm.onHero,
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  Text(
-                    l.memberCount(detail.members.length),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: hm.onHero.withValues(alpha: 0.8),
+                  const SizedBox(height: 6),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final m in payers)
+                          _PaidChip(
+                            key: Key('group-paid-${m.id}'),
+                            name: memberLabel(l, m),
+                            paise: detail.memberTotals[m.id]?.paidPaise ?? 0,
+                          ),
+                      ],
                     ),
                   ),
                 ],
               ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  net > 0
-                      ? l.youAreOwed
-                      : net < 0
-                      ? l.youOwe
-                      : l.settledUp,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: hm.onHero.withValues(alpha: 0.8),
+      ),
+    );
+  }
+}
+
+/// One member's name and how much they have paid, on the hero card.
+class _PaidChip extends StatelessWidget {
+  const _PaidChip({super.key, required this.name, required this.paise});
+
+  final String name;
+  final int paise;
+
+  @override
+  Widget build(BuildContext context) {
+    final hm = HmColors.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: hm.onHero.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: hm.onHero.withValues(alpha: 0.85),
                   ),
                 ),
-                AmountText(
-                  net.abs(),
-                  color: hm.highlight,
-                  style: theme.textTheme.titleLarge,
+              ),
+              AmountText(
+                paise,
+                color: hm.onHero,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -277,7 +366,7 @@ class _ExpensesTabState extends ConsumerState<_ExpensesTab> {
 
     return Column(
       children: [
-        _GroupHeader(detail: d),
+        _GroupHeader(detail: d, showPaidByEach: true),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: SegmentedButton<GroupView>(

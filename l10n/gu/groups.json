@@ -18,6 +18,7 @@
   "fromPeople": "લોકોમાંથી",
   "memberCount": "{count, plural, =1{1 સભ્ય} other{{count} સભ્યો}}",
   "totalSpent": "કુલ ખર્ચ",
+  "groupPaidByEach": "દરેક વ્યક્તિએ ચૂકવ્યા",
   "yourBalance": "તમારી સિલક",
   "showArchived": "આર્કાઇવ કરેલાં બતાવો",
   "archived": "આર્કાઇવ કરેલું",

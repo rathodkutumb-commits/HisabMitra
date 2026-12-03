@@ -1916,6 +1916,9 @@ class AppLocalizationsGu extends AppLocalizations {
   String get totalSpent => 'કુલ ખર્ચ';
 
   @override
+  String get groupPaidByEach => 'દરેક વ્યક્તિએ ચૂકવ્યા';
+
+  @override
   String get yourBalance => 'તમારી સિલક';
 
   @override

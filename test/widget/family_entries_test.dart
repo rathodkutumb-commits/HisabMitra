@@ -127,12 +127,76 @@ void main() {
     expect(find.widgetWithText(ChoiceChip, 'Contribution'), findsOneWidget);
   });
 
+  testApp('the passbook shows what each person paid and put in', (
+    tester,
+  ) async {
+    await open(tester);
+    await openHome(tester, 'More');
+    // Nobody has an entry this month yet: no "By person" card.
+    expect(find.text('By person'), findsNothing);
+
+    await add('Hemang', FamilyEntryKind.salary, 6000000);
+    await add('Hemang', FamilyEntryKind.expense, 200000);
+    await add('Rahul Patel', FamilyEntryKind.expense, 750000);
+    await tester.pumpAndSettle();
+    final hemang = await member('Hemang');
+    final rahul = await member('Rahul Patel');
+
+    expect(find.text('By person'), findsOneWidget);
+    expect(text(tester, 'family-person-paid-$hemang'), contains('2,000'));
+    expect(text(tester, 'family-person-in-$hemang'), contains('60,000'));
+    expect(text(tester, 'family-person-paid-$rahul'), contains('7,500'));
+    // Rahul put no money in this month, so no money in line for him.
+    expect(find.byKey(Key('family-person-in-$rahul')), findsNothing);
+    expect(text(tester, 'passbook-out'), contains('9,500'));
+  });
+
+  testApp('tapping a person lists only their entries', (tester) async {
+    await open(tester);
+    await add('Hemang', FamilyEntryKind.salary, 6000000);
+    await add('Rahul Patel', FamilyEntryKind.expense, 750000);
+    await openHome(tester, 'More');
+    final rahul = await member('Rahul Patel');
+    final filter = find.byKey(const Key('family-person-filter'));
+    expect(filter, findsNothing);
+
+    // Rahul only: his rent, not Hemang's salary. Totals stay the family's.
+    await tap(tester, find.byKey(Key('family-person-$rahul')));
+    expect(find.text('Rent'), findsOneWidget);
+    expect(find.text('Salary'), findsNothing);
+    expect(filter, findsOneWidget);
+    expect(text(tester, 'passbook-in'), contains('60,000'));
+    expect(
+      tester.widget<ListTile>(find.byKey(Key('family-person-$rahul'))).selected,
+      isTrue,
+    );
+
+    // Tapping him again lists everyone's.
+    await tap(tester, find.byKey(Key('family-person-$rahul')));
+    expect(find.text('Salary'), findsOneWidget);
+    expect(filter, findsNothing);
+
+    // The filter stays on in a month where he has nothing, and its chip
+    // clears it.
+    await tap(tester, find.byKey(Key('family-person-$rahul')));
+    await tap(tester, find.byTooltip('Next month'));
+    expect(filter, findsOneWidget);
+    expect(find.text('No entries this month yet'), findsOneWidget);
+    await tap(tester, find.byTooltip('Previous month'));
+    expect(find.text('Salary'), findsNothing);
+    await tap(tester, find.byTooltip('Clear filters'));
+    expect(filter, findsNothing);
+    expect(find.text('Salary'), findsOneWidget);
+    expect(find.text('Rent'), findsOneWidget);
+  });
+
   testApp("a removed person's entry shows (removed)", (tester) async {
     await open(tester);
     await add('Rahul Patel', FamilyEntryKind.contribution, 1000000);
     await repo.deletePerson(await member('Rahul Patel'));
     await openHome(tester, 'More');
-    expect(find.textContaining('Rahul Patel (removed)'), findsOneWidget);
+    // On the entry, and on the "By person" card.
+    expect(find.textContaining('Rahul Patel (removed)'), findsNWidgets(2));
     expect(text(tester, 'passbook-in'), contains('10,000'));
   });
 

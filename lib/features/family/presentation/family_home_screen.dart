@@ -30,6 +30,10 @@ class _FamilyHomeScreenState extends ConsumerState<FamilyHomeScreen> {
     return DateTime(now.year, now.month);
   }();
 
+  /// The person whose entries alone are listed; null lists everyone's. Kept
+  /// when the month changes, to follow one person month by month.
+  String? _person;
+
   String get _id => widget.familyId;
 
   void _shift(int months) =>
@@ -111,6 +115,12 @@ class _FamilyHomeScreenState extends ConsumerState<FamilyHomeScreen> {
             );
           }
           final s = d.month(_month.year, _month.month);
+          final entries = _person == null
+              ? s.entries
+              : [
+                  for (final e in s.entries)
+                    if (e.memberId == _person) e,
+                ];
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
@@ -192,15 +202,42 @@ class _FamilyHomeScreenState extends ConsumerState<FamilyHomeScreen> {
                   ),
                 ],
               ),
+              if (s.byPerson.isNotEmpty) ...[
+                SectionHeader(
+                  title: l.familyByPerson,
+                  padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
+                ),
+                _ByPersonCard(
+                  lines: s.byPerson,
+                  name: (id) => d.memberName(id, l),
+                  selected: _person,
+                  onTap: (id) =>
+                      setState(() => _person = _person == id ? null : id),
+                ),
+              ],
               const SizedBox(height: 8),
-              if (s.entries.isEmpty)
+              if (_person != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: InputChip(
+                    key: const Key('family-person-filter'),
+                    avatar: const Icon(Icons.filter_list_rounded, size: 18),
+                    label: Text(d.memberName(_person!, l)),
+                    selected: true,
+                    showCheckmark: false,
+                    onPressed: () => setState(() => _person = null),
+                    onDeleted: () => setState(() => _person = null),
+                    deleteButtonTooltipMessage: l.filterClearAll,
+                  ),
+                ),
+              if (entries.isEmpty)
                 EmptyState(
                   compact: true,
                   icon: Icons.receipt_long_rounded,
                   title: l.familyNoEntriesYet,
                 )
               else
-                for (final e in s.entries)
+                for (final e in entries)
                   _EntryTile(
                     entry: e,
                     hasBill: d.billEntryIds.contains(e.id),
@@ -226,6 +263,70 @@ class _FamilyHomeScreenState extends ConsumerState<FamilyHomeScreen> {
         Expanded(child: Text(label, style: style)),
         Text(value, key: Key(key), style: style),
       ],
+    );
+  }
+}
+
+/// Each person's part of the month: what they paid for the home, and the
+/// money they put in, so everyone sees their own share at a glance. Tapping
+/// a person lists only their entries; tapping them again lists everyone's.
+class _ByPersonCard extends ConsumerWidget {
+  const _ByPersonCard({
+    required this.lines,
+    required this.name,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final List<PersonLine> lines;
+  final String Function(String memberId) name;
+  final String? selected;
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final fmt = ref.watch(formattersProvider);
+    final hm = HmColors.of(context);
+    final t = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (final p in lines)
+            ListTile(
+              key: Key('family-person-${p.memberId}'),
+              selected: p.memberId == selected,
+              onTap: () => onTap(p.memberId),
+              leading: InitialsAvatar(name: name(p.memberId)),
+              title: Text(name(p.memberId)),
+              subtitle: p.moneyInPaise == 0
+                  ? null
+                  : Text(
+                      '${l.familyMoneyIn} + ${fmt.money(p.moneyInPaise)}',
+                      key: Key('family-person-in-${p.memberId}'),
+                      style: t.bodySmall?.copyWith(color: hm.income),
+                    ),
+              trailing: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(l.familyPaidForHome, style: t.labelSmall),
+                  Text(
+                    p.paidPaise == 0
+                        ? fmt.money(0)
+                        : '− ${fmt.money(p.paidPaise)}',
+                    key: Key('family-person-paid-${p.memberId}'),
+                    style: t.titleSmall?.copyWith(
+                      color: p.paidPaise == 0 ? null : hm.expense,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

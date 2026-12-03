@@ -3338,6 +3338,12 @@ abstract class AppLocalizations {
   /// **'Total spent'**
   String get totalSpent;
 
+  /// No description provided for @groupPaidByEach.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by each person'**
+  String get groupPaidByEach;
+
   /// No description provided for @yourBalance.
   ///
   /// In en, this message translates to:

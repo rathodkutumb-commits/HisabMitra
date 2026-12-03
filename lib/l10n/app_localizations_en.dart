@@ -1922,6 +1922,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get totalSpent => 'Total spent';
 
   @override
+  String get groupPaidByEach => 'Paid by each person';
+
+  @override
   String get yourBalance => 'Your balance';
 
   @override
