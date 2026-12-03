@@ -59,6 +59,7 @@
   "familyStatement": "Statement",
   "familyStatementTitle": "Family hisab statement",
   "familyByPerson": "By person",
+  "familyAllEntries": "All entries",
   "familyPaidForHome": "Paid for home",
   "familyAvailable": "Available",
   "familyPersonLine": "{name} — in {moneyIn} · paid {paid} · left {available}",

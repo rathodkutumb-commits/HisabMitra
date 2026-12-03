@@ -139,6 +139,27 @@ ReportDocument familyStatementDocument(
         numericColumns: const {1, 2, 3, 4},
         flex: const [3, 2, 2, 2, 2],
       ),
+      // Every entry of the month on its own page, newest first, as in the
+      // app: money in shows its kind, money out its category.
+      if (s.entries.isNotEmpty) ...[
+        const PageBreakBlock(),
+        HeadingBlock(l.familyAllEntries),
+        TableBlock(
+          headers: [l.date, l.familyPerson, l.category, l.notes, l.amount],
+          rows: [
+            for (final e in s.entries)
+              [
+                fmt.dayMonth(e.date),
+                name(e.memberId),
+                e.title(l),
+                e.note ?? '',
+                '${e.kind.isMoneyIn ? '+' : '−'} ${fmt.money(e.amountPaise)}',
+              ],
+          ],
+          numericColumns: const {4},
+          flex: const [2, 3, 3, 4, 3],
+        ),
+      ],
     ],
   );
 }

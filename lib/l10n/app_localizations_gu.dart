@@ -1415,6 +1415,9 @@ class AppLocalizationsGu extends AppLocalizations {
   String get familyByPerson => 'વ્યક્તિ મુજબ';
 
   @override
+  String get familyAllEntries => 'બધી એન્ટ્રી';
+
+  @override
   String get familyPaidForHome => 'ઘર માટે ચૂકવ્યા';
 
   @override

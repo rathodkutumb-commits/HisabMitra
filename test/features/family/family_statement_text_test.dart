@@ -143,9 +143,10 @@ void main() {
     expect(doc.title, 'Home — November 2026');
     expect(
       [for (final b in doc.blocks.whereType<HeadingBlock>()) b.text],
-      ['Money in (credit)', 'Money out (debit)', 'By person'],
+      ['Money in (credit)', 'Money out (debit)', 'By person', 'All entries'],
     );
-    final byPerson = doc.blocks.whereType<TableBlock>().last;
+    final tables = doc.blocks.whereType<TableBlock>().toList();
+    final byPerson = tables[2];
     expect(byPerson.headers, [
       'Person',
       'Opening balance',
@@ -157,6 +158,38 @@ void main() {
       ['You', '₹0.00', '₹65,000.00', '₹52,000.00', '₹13,000.00'],
       ['Rahul Patel', '₹0.00', '₹45,000.00', '₹26,500.00', '₹18,500.00'],
     ]);
+
+    // Every entry on a page of its own, newest first, with its category
+    // (money out) or kind (money in).
+    final all = tables[3];
+    expect(all.headers, ['Date', 'Person', 'Category', 'Notes', 'Amount']);
+    expect(all.rows, [
+      ['Nov 20', 'Rahul Patel', 'Food', '', '− ₹26,500.00'],
+      ['Nov 12', 'Rahul Patel', 'Contribution', '', '+ ₹10,000.00'],
+      ['Nov 10', 'You', 'Extra income', '', '+ ₹5,000.00'],
+      ['Nov 5', 'You', 'Rent', '', '− ₹52,000.00'],
+      ['Nov 1', 'Rahul Patel', 'Salary', '', '+ ₹35,000.00'],
+      ['Nov 1', 'You', 'Salary', '', '+ ₹60,000.00'],
+    ]);
+    expect(
+      doc.blocks.indexWhere((b) => b is PageBreakBlock),
+      doc.blocks.indexWhere(
+            (b) => b is HeadingBlock && b.text == 'All entries',
+          ) -
+          1,
+    );
+    expect(PdfReportRenderer(fontFamily: 'Poppins').pageCount(doc), 2);
+  });
+
+  test('a month without entries has no entries page', () {
+    final doc = familyStatementDocument(
+      lookupAppLocalizations(const Locale('en')),
+      Formatters(AppPreferences.fromMap(const {})),
+      familyName: 'Home',
+      s: at(12),
+      name: name,
+    );
+    expect(doc.blocks.whereType<PageBreakBlock>(), isEmpty);
     expect(PdfReportRenderer(fontFamily: 'Poppins').pageCount(doc), 1);
   });
 

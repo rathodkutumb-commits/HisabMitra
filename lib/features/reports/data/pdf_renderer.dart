@@ -22,6 +22,11 @@ class NoteBlock extends ReportBlock {
   final String text;
 }
 
+/// Starts a new page (nothing happens on a page that is still empty).
+class PageBreakBlock extends ReportBlock {
+  const PageBreakBlock();
+}
+
 class KeyValueBlock extends ReportBlock {
   const KeyValueBlock(this.rows);
   final List<(String, String)> rows;
@@ -177,6 +182,11 @@ class PdfReportRenderer {
               Paint()..color = _gold,
             );
           }, tp.height + 12);
+        case PageBreakBlock():
+          if (pages.last.isNotEmpty) {
+            pages.add([]);
+            y = top;
+          }
         case NoteBlock(:final text):
           final tp = _paint(text, _style(8.5, color: _muted), contentW);
           add((c, at) => tp.paint(c, Offset(_margin, at)), tp.height + 6);

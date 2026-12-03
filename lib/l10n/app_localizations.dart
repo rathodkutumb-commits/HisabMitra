@@ -2469,6 +2469,12 @@ abstract class AppLocalizations {
   /// **'By person'**
   String get familyByPerson;
 
+  /// No description provided for @familyAllEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'All entries'**
+  String get familyAllEntries;
+
   /// No description provided for @familyPaidForHome.
   ///
   /// In en, this message translates to:

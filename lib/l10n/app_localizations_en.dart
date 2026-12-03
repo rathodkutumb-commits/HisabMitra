@@ -1419,6 +1419,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyByPerson => 'By person';
 
   @override
+  String get familyAllEntries => 'All entries';
+
+  @override
   String get familyPaidForHome => 'Paid for home';
 
   @override
