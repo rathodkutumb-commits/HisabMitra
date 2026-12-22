@@ -57,3 +57,8 @@ supabase/.branches/
 *.jks
 *.keystore
 key.properties
+# Firebase: the app config comes from a CI secret; the service-account key
+# lives only in Supabase secrets.
+google-services.json
+*firebase-adminsdk*.json
+*service-account*.json

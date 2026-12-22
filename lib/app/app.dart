@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/attachments/data/attachment_service.dart';
+import '../features/push/application/push_controller.dart';
 import '../features/reminders/application/notification_service.dart';
 import '../features/settings/application/settings_controller.dart';
 import '../features/tour/presentation/tour_overlay.dart';
@@ -92,12 +93,16 @@ class _HisabMitraAppState extends ConsumerState<HisabMitraApp>
   /// setup, a sync attempt and live updates. Never blocks the UI.
   void _onForeground() {
     unawaited(ref.read(notificationServiceProvider).initialize());
+    unawaited(ref.read(pushControllerProvider.notifier).start());
     unawaited(ref.read(syncControllerProvider.notifier).syncNow(silent: true));
     ref.read(liveSyncControllerProvider.notifier).setForeground(true);
   }
 
   @override
   Widget build(BuildContext context) {
+    // Keeps push active on every screen (sign-in included): an unlistened
+    // provider is paused and would miss sign-ins and setting changes.
+    ref.listen(pushControllerProvider, (_, _) {});
     final prefs = ref.watch(settingsControllerProvider);
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
@@ -122,6 +127,8 @@ class _HisabMitraAppState extends ConsumerState<HisabMitraApp>
           genericTitle: l.notificationGenericTitle,
           genericBody: l.notificationGenericBody,
           paymentBody: l.notificationPaymentBody,
+          updatesChannelName: l.settingsGroupFamilyUpdates,
+          updatesChannelDescription: l.settingsGroupFamilyUpdatesDesc,
         );
         return Stack(
           children: [child ?? const SizedBox.shrink(), const TourOverlay()],

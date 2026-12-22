@@ -194,13 +194,29 @@ class SupabaseCloudGateway implements CloudGateway {
       'phone': phone,
       'updated_at': now,
     });
-    await _client.from('user_devices').upsert({
-      'id': deviceId,
-      'user_id': uid,
-      'platform': Platform.isIOS ? 'ios' : 'android',
-      'app_version': appVersion,
-      'last_seen_at': now,
-    });
+    final platform = Platform.isIOS ? 'ios' : 'android';
+    try {
+      // Moves the phone's row to this account when another account used
+      // the phone before (a direct upsert is refused by RLS then).
+      await _client.rpc<Object?>(
+        'register_device',
+        params: {
+          'p_device_id': deviceId,
+          'p_platform': platform,
+          'p_app_version': appVersion,
+        },
+      );
+    } on PostgrestException catch (e) {
+      // A server without the 1.4.0 migration: the way 1.3.x did it.
+      if (e.code != 'PGRST202') rethrow;
+      await _client.from('user_devices').upsert({
+        'id': deviceId,
+        'user_id': uid,
+        'platform': platform,
+        'app_version': appVersion,
+        'last_seen_at': now,
+      });
+    }
   });
 
   // ------------------------------------------------------------- sync

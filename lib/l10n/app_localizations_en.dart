@@ -2944,10 +2944,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupViewTimeline => 'Timeline';
 
   @override
-  String get settingsGroupNotifications => 'Group settlement reminders';
+  String get settingsNotifications => 'Notifications';
 
   @override
-  String get settingsNotifications => 'Notifications';
+  String get settingsGroupFamilyUpdates => 'Group & family updates';
+
+  @override
+  String get settingsGroupFamilyUpdatesDesc =>
+      'When someone else changes a shared group or Family hisab';
+
+  @override
+  String get pushPromptTitle => 'Get group & family updates';
+
+  @override
+  String get pushPromptBody =>
+      'Know when someone adds or changes an expense in your groups and Family hisab. Amounts stay hidden unless you turn that off.';
+
+  @override
+  String get pushPromptNotNow => 'Not now';
+
+  @override
+  String get pushPromptContinue => 'Continue';
 
   @override
   String get settingsReminderNotifications => 'Reminder notifications';

@@ -7,6 +7,14 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase (group & family push notifications) only when
+// android/app/google-services.json exists: release CI writes it from the
+// GOOGLE_SERVICES_JSON secret; it is never committed. Without it the app
+// builds and runs with push off.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Release signing values come from android/key.properties (never committed)
 // or from environment variables in CI. See docs/GITHUB_RELEASE_GUIDE.md.
 val keystoreProperties = Properties().apply {

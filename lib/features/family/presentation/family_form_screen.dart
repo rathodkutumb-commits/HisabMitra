@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/form_fields.dart';
 import '../../gujarati_input/presentation/gujarati_text_field.dart';
 import '../../profile/data/profile_repository.dart';
+import '../../push/application/push_controller.dart';
 import '../data/family_repository.dart';
 import 'family_person_fields.dart';
 
@@ -120,6 +123,10 @@ class _FamilyFormScreenState extends ConsumerState<FamilyFormScreen> {
       );
       if (!mounted) return;
       showAppSnack(context, context.l10n.familySaved);
+      // First Family hisab: offer group & family updates (asked once).
+      unawaited(
+        ref.read(pushControllerProvider.notifier).groupOrFamilyStarted(),
+      );
       context.pushReplacement(Routes.familyHome(id));
     } catch (e) {
       if (mounted) {

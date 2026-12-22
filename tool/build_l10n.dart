@@ -91,9 +91,8 @@ void main() {
       .writeAsStringSync('${encoder.convert({'@@locale': 'en', ...en})}\n');
   File('lib/l10n/app_gu.arb')
       .writeAsStringSync('${encoder.convert({'@@locale': 'gu', ...gu})}\n');
-  File(_pushOut).writeAsStringSync(
-    '${encoder.convert({'en': pushEn, 'gu': pushGu})}\n',
-  );
+  File(_pushOut)
+      .writeAsStringSync('${encoder.convert({'en': pushEn, 'gu': pushGu})}\n');
   final count = en.keys.where((k) => !k.startsWith('@')).length;
   stdout.writeln(
     'Wrote $count strings and ${pushEn.length} push texts for en and gu.',

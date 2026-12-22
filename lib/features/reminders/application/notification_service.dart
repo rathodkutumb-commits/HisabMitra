@@ -22,10 +22,17 @@ class NotificationTexts {
     required this.genericTitle,
     required this.genericBody,
     this.paymentBody = _amountOnly,
+    this.updatesChannelName = 'Group & family updates',
+    this.updatesChannelDescription =
+        'When someone else changes a shared group or Family hisab',
   });
 
   final String genericTitle;
   final String genericBody;
+
+  /// Android's name for the push channel (Settings → Notifications).
+  final String updatesChannelName;
+  final String updatesChannelDescription;
 
   /// "₹12,500.00 due" for recurring payments (amount already formatted).
   final String Function(String amount) paymentBody;
@@ -72,6 +79,27 @@ class NotificationService implements ReminderScheduler {
 
   static const _channelId = 'hisabmitra_reminders';
 
+  /// Group & family updates (push). The server's FCM messages name it too.
+  static const updatesChannelId = 'hisabmitra_updates';
+
+  /// Payload prefix of an update shown while the app was open: its tap
+  /// goes through the push checks (still a member?) before opening.
+  static const pushPayloadPrefix = 'push:';
+
+  void Function(String payload)? _onPushTap;
+  String? _pendingPushTap;
+
+  /// Called for a tapped update (payload without [pushPayloadPrefix]). A tap
+  /// that started the app before anyone listened is handed over on set.
+  set onPushTap(void Function(String payload)? handler) {
+    _onPushTap = handler;
+    final pending = _pendingPushTap;
+    if (handler != null && pending != null) {
+      _pendingPushTap = null;
+      handler(pending);
+    }
+  }
+
   String _body(ReminderRow r) {
     final amount = r.amountPaise;
     if (amount == null) return r.note ?? texts.genericBody;
@@ -100,12 +128,12 @@ class NotificationService implements ReminderScheduler {
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         ),
         // Tapped while the app runs (or from the background).
-        onDidReceiveNotificationResponse: (r) => _open(r.payload),
+        onDidReceiveNotificationResponse: (r) => handleTap(r.payload),
       );
       // Tapped while the app was closed: it was started by the tap.
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp ?? false) {
-        _open(launch!.notificationResponse?.payload);
+        handleTap(launch!.notificationResponse?.payload);
       }
       return true;
     } catch (e, s) {
@@ -115,7 +143,8 @@ class NotificationService implements ReminderScheduler {
   }
 
   /// Asks for POST_NOTIFICATIONS (Android 13+). Called only when the user
-  /// creates a reminder — never on app start.
+  /// creates a reminder, turns group & family updates on, or agrees after
+  /// creating or joining a group or Family hisab — never on app start.
   Future<bool> requestPermission() async {
     if (!await initialize()) return false;
     final android = _plugin
@@ -166,7 +195,85 @@ class NotificationService implements ReminderScheduler {
     }
   }
 
-  void _open(String? payload) {
+  AndroidFlutterLocalNotificationsPlugin? get _android => _plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+
+  /// Whether the user allows notifications; null when unknown.
+  Future<bool?> notificationsEnabled() async {
+    if (!await initialize()) return null;
+    try {
+      return await _android?.areNotificationsEnabled();
+    } catch (e, s) {
+      SafeLogger.error('notifications_enabled', e, s);
+      return null;
+    }
+  }
+
+  /// Creates the "Group & family updates" channel (again after a language
+  /// change, which renames it). Updates that arrive while the app is closed
+  /// are shown on it by Android.
+  Future<void> ensureUpdatesChannel({
+    required String name,
+    required String description,
+  }) async {
+    if (!await initialize()) return;
+    try {
+      await _android?.createNotificationChannel(
+        AndroidNotificationChannel(
+          updatesChannelId,
+          name,
+          description: description,
+          importance: Importance.high,
+        ),
+      );
+    } catch (e, s) {
+      SafeLogger.error('notification_channel', e, s);
+    }
+  }
+
+  /// Shows an update that arrived while the app is on screen. Tagged with
+  /// its group / Family hisab like the ones Android shows by itself, so a
+  /// newer update replaces the older one instead of piling up.
+  Future<void> showUpdate({
+    required String title,
+    required String body,
+    required String route,
+  }) async {
+    if (!await initialize()) return;
+    try {
+      await _plugin.show(
+        id: 0,
+        title: title,
+        body: body,
+        payload: '$pushPayloadPrefix$route',
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            updatesChannelId,
+            texts.updatesChannelName,
+            channelDescription: texts.updatesChannelDescription,
+            importance: Importance.high,
+            priority: Priority.high,
+            visibility: NotificationVisibility.private,
+            tag: route,
+          ),
+        ),
+      );
+    } catch (e, s) {
+      SafeLogger.error('notification_show', e, s);
+    }
+  }
+
+  /// What a tapped notification opens: an update goes through the push
+  /// checks ([onPushTap]); a reminder opens its Family hisab or group.
+  void handleTap(String? payload) {
+    if (payload != null && payload.startsWith(pushPayloadPrefix)) {
+      final route = payload.substring(pushPayloadPrefix.length);
+      final handler = _onPushTap;
+      handler == null ? _pendingPushTap = route : handler(route);
+      return;
+    }
     final route = routeForPayload(payload);
     if (route != null) {
       _ref.read(notificationRouteProvider.notifier).open(route);

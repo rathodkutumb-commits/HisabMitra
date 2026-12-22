@@ -45,7 +45,7 @@ class AppPreferences {
     required this.calculatorAutoCalc,
     required this.defaultGroupView,
     required this.transactionsView,
-    required this.groupNotifications,
+    required this.groupFamilyUpdates,
     required this.reminderNotifications,
     required this.hideAmountsInNotifications,
     required this.aiEnabled,
@@ -59,6 +59,7 @@ class AppPreferences {
     required this.reminderBatteryTipDismissed,
     required this.initialSyncDone,
     this.pendingInviteCode = '',
+    this.pushPermissionAsked = false,
   });
 
   static const supportedLanguages = ['en', 'gu'];
@@ -93,7 +94,7 @@ class AppPreferences {
         m[_kTransactionsView],
         TransactionsView.list,
       ),
-      groupNotifications: _bool(m[_kGroupNotify], true),
+      groupFamilyUpdates: _bool(m[_kGroupFamilyUpdates], true),
       reminderNotifications: _bool(m[_kReminderNotify], true),
       hideAmountsInNotifications: _bool(m[_kHideAmounts], true),
       // On by default since 2026-11-20 (the on-phone engine sends nothing).
@@ -112,6 +113,7 @@ class AppPreferences {
       reminderBatteryTipDismissed: _bool(m[_kBatteryTip], false),
       initialSyncDone: _bool(m[_kInitialSync], false),
       pendingInviteCode: m[_kPendingInvite] ?? '',
+      pushPermissionAsked: _bool(m[_kPushAsked], false),
     );
   }
 
@@ -129,7 +131,10 @@ class AppPreferences {
   static const _kAccountVerified = 'account.verified';
   static const _kTourPending = 'tour.pending';
   static const _kSampleData = 'tour.sampleData';
-  static const _kGroupNotify = 'groups.notifications';
+  // 'groups.notifications' ("Group settlement reminders", never used) is
+  // ignored since 1.4.0.
+  static const _kGroupFamilyUpdates = 'notifications.groupFamilyUpdates';
+  static const _kPushAsked = 'notifications.pushPermissionAsked';
   static const _kReminderNotify = 'notifications.reminders';
   static const _kBatteryTip = 'reminders.batteryTipDismissed';
   static const _kInitialSync = 'sync.initialDone';
@@ -175,7 +180,14 @@ class AppPreferences {
   /// Invitation code from a link that arrived before the account was ready
   /// (empty when none). The app joins with it once signed in.
   final String pendingInviteCode;
-  final bool groupNotifications;
+
+  /// Push notifications when someone else changes a shared group or Family
+  /// hisab ("Group & family updates").
+  final bool groupFamilyUpdates;
+
+  /// The app has explained and asked for notification permission once
+  /// (after a group or Family hisab was first created or joined).
+  final bool pushPermissionAsked;
   final bool reminderNotifications;
   final bool hideAmountsInNotifications;
   final bool aiEnabled;
@@ -199,7 +211,7 @@ class AppPreferences {
     _kCalcAuto: '$calculatorAutoCalc',
     _kGroupView: defaultGroupView.name,
     _kTransactionsView: transactionsView.name,
-    _kGroupNotify: '$groupNotifications',
+    _kGroupFamilyUpdates: '$groupFamilyUpdates',
     _kReminderNotify: '$reminderNotifications',
     _kHideAmounts: '$hideAmountsInNotifications',
     _kAiEnabled: '$aiEnabled',
@@ -213,6 +225,7 @@ class AppPreferences {
     _kBatteryTip: '$reminderBatteryTipDismissed',
     _kInitialSync: '$initialSyncDone',
     _kPendingInvite: pendingInviteCode,
+    _kPushAsked: '$pushPermissionAsked',
   };
 
   AppPreferences copyWith({
@@ -224,7 +237,7 @@ class AppPreferences {
     bool? calculatorAutoCalc,
     GroupView? defaultGroupView,
     TransactionsView? transactionsView,
-    bool? groupNotifications,
+    bool? groupFamilyUpdates,
     bool? reminderNotifications,
     bool? hideAmountsInNotifications,
     bool? aiEnabled,
@@ -238,6 +251,7 @@ class AppPreferences {
     bool? reminderBatteryTipDismissed,
     bool? initialSyncDone,
     String? pendingInviteCode,
+    bool? pushPermissionAsked,
   }) {
     return AppPreferences(
       palette: palette ?? this.palette,
@@ -249,7 +263,7 @@ class AppPreferences {
       calculatorAutoCalc: calculatorAutoCalc ?? this.calculatorAutoCalc,
       defaultGroupView: defaultGroupView ?? this.defaultGroupView,
       transactionsView: transactionsView ?? this.transactionsView,
-      groupNotifications: groupNotifications ?? this.groupNotifications,
+      groupFamilyUpdates: groupFamilyUpdates ?? this.groupFamilyUpdates,
       reminderNotifications:
           reminderNotifications ?? this.reminderNotifications,
       hideAmountsInNotifications:
@@ -266,6 +280,7 @@ class AppPreferences {
           reminderBatteryTipDismissed ?? this.reminderBatteryTipDismissed,
       initialSyncDone: initialSyncDone ?? this.initialSyncDone,
       pendingInviteCode: pendingInviteCode ?? this.pendingInviteCode,
+      pushPermissionAsked: pushPermissionAsked ?? this.pushPermissionAsked,
     );
   }
 

@@ -5216,17 +5216,47 @@ abstract class AppLocalizations {
   /// **'Timeline'**
   String get groupViewTimeline;
 
-  /// No description provided for @settingsGroupNotifications.
-  ///
-  /// In en, this message translates to:
-  /// **'Group settlement reminders'**
-  String get settingsGroupNotifications;
-
   /// No description provided for @settingsNotifications.
   ///
   /// In en, this message translates to:
   /// **'Notifications'**
   String get settingsNotifications;
+
+  /// No description provided for @settingsGroupFamilyUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Group & family updates'**
+  String get settingsGroupFamilyUpdates;
+
+  /// No description provided for @settingsGroupFamilyUpdatesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone else changes a shared group or Family hisab'**
+  String get settingsGroupFamilyUpdatesDesc;
+
+  /// No description provided for @pushPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get group & family updates'**
+  String get pushPromptTitle;
+
+  /// No description provided for @pushPromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Know when someone adds or changes an expense in your groups and Family hisab. Amounts stay hidden unless you turn that off.'**
+  String get pushPromptBody;
+
+  /// No description provided for @pushPromptNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get pushPromptNotNow;
+
+  /// No description provided for @pushPromptContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get pushPromptContinue;
 
   /// No description provided for @settingsReminderNotifications.
   ///

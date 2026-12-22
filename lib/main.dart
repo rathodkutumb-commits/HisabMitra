@@ -10,6 +10,7 @@ import 'core/database/app_database.dart';
 import 'core/providers.dart';
 import 'core/security/safe_logger.dart';
 import 'features/backup/application/backup_providers.dart';
+import 'features/push/data/push_messaging.dart';
 import 'features/synchronization/data/supabase_cloud_gateway.dart';
 import 'features/settings/application/settings_controller.dart';
 import 'features/settings/data/settings_repository.dart';
@@ -25,6 +26,11 @@ Future<void> main() async {
   };
   // Cloud is optional: without --dart-define configuration this is a no-op.
   await SupabaseCloudGateway.initialize();
+  // Group & family updates need the cloud and a build with Firebase
+  // (google-services.json); without either, push simply stays off.
+  if (SupabaseCloudGateway.isInitialized) {
+    await FirebasePushMessaging.initialize();
+  }
   var version = '1.0.0';
   try {
     final info = await PackageInfo.fromPlatform();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,7 @@ import '../../../core/widgets/form_fields.dart';
 import '../../people/data/people_repository.dart';
 import '../../people/presentation/person_picker.dart';
 import '../../profile/data/profile_repository.dart';
+import '../../push/application/push_controller.dart';
 import '../data/group_repository.dart';
 import '../domain/group_models.dart';
 import 'group_labels.dart';
@@ -121,6 +124,10 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
         );
         if (!mounted) return;
         showAppSnack(context, context.l10n.groupSaved);
+        // First group: offer group & family updates (asked once).
+        unawaited(
+          ref.read(pushControllerProvider.notifier).groupOrFamilyStarted(),
+        );
         context.pushReplacement(Routes.group(id));
       }
     } catch (e) {

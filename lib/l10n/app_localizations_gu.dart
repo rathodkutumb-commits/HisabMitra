@@ -2937,10 +2937,27 @@ class AppLocalizationsGu extends AppLocalizations {
   String get groupViewTimeline => 'સમયરેખા';
 
   @override
-  String get settingsGroupNotifications => 'ગ્રુપ ચૂકવણી રિમાઇન્ડર';
+  String get settingsNotifications => 'સૂચનાઓ';
 
   @override
-  String get settingsNotifications => 'સૂચનાઓ';
+  String get settingsGroupFamilyUpdates => 'ગ્રુપ અને પરિવારના ફેરફાર';
+
+  @override
+  String get settingsGroupFamilyUpdatesDesc =>
+      'કોઈ બીજું શેર કરેલા ગ્રુપ કે પરિવારના હિસાબમાં ફેરફાર કરે ત્યારે';
+
+  @override
+  String get pushPromptTitle => 'ગ્રુપ અને પરિવારના ફેરફાર જાણો';
+
+  @override
+  String get pushPromptBody =>
+      'તમારા ગ્રુપ અને પરિવારના હિસાબમાં કોઈ ખર્ચ ઉમેરે કે બદલે ત્યારે જાણો. તમે બંધ ન કરો ત્યાં સુધી રકમ છુપાયેલી રહેશે.';
+
+  @override
+  String get pushPromptNotNow => 'હમણાં નહીં';
+
+  @override
+  String get pushPromptContinue => 'આગળ વધો';
 
   @override
   String get settingsReminderNotifications => 'રિમાઇન્ડર સૂચનાઓ';

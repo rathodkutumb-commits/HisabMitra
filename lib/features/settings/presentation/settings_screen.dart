@@ -7,6 +7,7 @@ import '../../../app/router/routes.dart';
 import '../../../core/l10n/l10n_x.dart';
 import '../../../core/money/money.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../push/application/push_controller.dart';
 import '../../reminders/application/notification_service.dart';
 import '../application/settings_controller.dart';
 import '../domain/app_preferences.dart';
@@ -169,13 +170,27 @@ class SettingsScreen extends ConsumerWidget {
               if (v != null) set((x) => x.copyWith(defaultGroupView: v));
             },
           ),
-          SwitchListTile(
-            secondary: const Icon(Icons.groups_rounded),
-            title: Text(l.settingsGroupNotifications),
-            value: p.groupNotifications,
-            onChanged: (v) => set((x) => x.copyWith(groupNotifications: v)),
-          ),
           SectionHeader(title: l.settingsNotifications),
+          // Only in builds where push works (Firebase configured).
+          if (ref.watch(pushControllerProvider).available)
+            SwitchListTile(
+              key: const Key('settings-group-family-updates'),
+              secondary: const Icon(Icons.notifications_rounded),
+              title: Text(l.settingsGroupFamilyUpdates),
+              subtitle: Text(l.settingsGroupFamilyUpdatesDesc),
+              value: p.groupFamilyUpdates,
+              onChanged: (v) async {
+                // The phone's registration follows this setting.
+                await controller.update(
+                  (x) => x.copyWith(groupFamilyUpdates: v),
+                );
+                if (v) {
+                  await ref
+                      .read(notificationServiceProvider)
+                      .requestPermission();
+                }
+              },
+            ),
           SwitchListTile(
             secondary: const Icon(Icons.notifications_active_rounded),
             title: Text(l.settingsReminderNotifications),
@@ -196,6 +211,8 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: Text(l.settingsHideAmountsDesc),
             value: p.hideAmountsInNotifications,
             onChanged: (v) async {
+              // Reminders are rescheduled; group & family updates follow
+              // through the phone's registration.
               await controller.update(
                 (x) => x.copyWith(hideAmountsInNotifications: v),
               );

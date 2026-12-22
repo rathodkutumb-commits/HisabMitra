@@ -57,6 +57,14 @@ class FakeAuthGateway implements CloudGateway {
   @override
   Future<void> signOut() async => session = null;
 
+  var accountDeleted = false;
+
+  @override
+  Future<void> deleteAccount() async {
+    accountDeleted = true;
+    session = null;
+  }
+
   @override
   Future<List<RemoteEvent>> pullEvents({
     required int afterSeq,

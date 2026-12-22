@@ -83,6 +83,30 @@ void main() {
     });
   });
 
+  group('group & family updates', () {
+    test('on by default, permission not asked yet', () {
+      final p = AppPreferences.fromMap(const {});
+      expect(p.groupFamilyUpdates, isTrue);
+      expect(p.pushPermissionAsked, isFalse);
+      expect(p.hideAmountsInNotifications, isTrue);
+    });
+
+    test('off and asked are saved', () {
+      final p = AppPreferences.fromMap(const {})
+          .copyWith(groupFamilyUpdates: false, pushPermissionAsked: true);
+      final restored = AppPreferences.fromMap(p.toMap());
+      expect(restored.groupFamilyUpdates, isFalse);
+      expect(restored.pushPermissionAsked, isTrue);
+      expect(restored, p);
+    });
+
+    test('the old "Group settlement reminders" value does not turn it off', () {
+      final p = AppPreferences.fromMap(const {'groups.notifications': 'false'});
+      expect(p.groupFamilyUpdates, isTrue);
+      expect(p.toMap().containsKey('groups.notifications'), isFalse);
+    });
+  });
+
   test('pending invite survives a save and clears', () {
     expect(AppPreferences.fromMap(const {}).pendingInviteCode, '');
     final p = AppPreferences.fromMap(const {'groups.pendingInvite': 'CODE01'});

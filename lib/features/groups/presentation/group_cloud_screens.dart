@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import '../../../core/l10n/l10n_x.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../profile/data/profile_repository.dart';
+import '../../push/application/push_controller.dart';
 import '../../settings/application/settings_controller.dart';
 import '../../synchronization/application/sync_controller.dart';
 import '../../synchronization/domain/cloud_models.dart';
@@ -283,6 +286,10 @@ class _JoinGroupScreenState extends ConsumerState<JoinGroupScreen> {
               : p,
         );
       }
+      // Joined: offer group & family updates (asked once).
+      unawaited(
+        ref.read(pushControllerProvider.notifier).groupOrFamilyStarted(),
+      );
       // One code for both: a Family hisab opens its passbook, a group its
       // page.
       final familyId = accepted.familyId;

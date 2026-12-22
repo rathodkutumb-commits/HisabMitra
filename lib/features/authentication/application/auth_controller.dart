@@ -5,12 +5,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/device/device_id.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/providers.dart';
 import '../../../core/utils/email.dart';
 import '../../../core/utils/phone.dart';
 import '../../backup/application/backup_providers.dart';
 import '../../profile/data/profile_repository.dart';
+import '../../push/application/push_controller.dart';
 import '../../settings/application/settings_controller.dart';
 import '../../synchronization/application/sync_controller.dart';
 import '../../synchronization/domain/cloud_models.dart';
@@ -204,9 +206,13 @@ class AuthController {
 
   /// Signs out and removes the phone's copy of the account's data (it stays
   /// in the account). Categories and settings stay on the phone; the app
-  /// asks to verify the email again.
+  /// asks to verify the email again. The phone gets no more group & family
+  /// updates for the account.
   Future<void> signOut() async {
+    final push = _ref.read(pushControllerProvider.notifier);
+    await push.beforeSignOut();
     await _ref.read(cloudGatewayProvider).signOut();
+    await push.afterSignOut();
     await _forgetAccountOnPhone();
   }
 
@@ -234,7 +240,9 @@ class AuthController {
   /// phone's copy of them. A new verified account is needed to keep using
   /// the app.
   Future<void> deleteAccount() async {
+    // The server removes the account's phones; the token is deleted too.
     await _ref.read(cloudGatewayProvider).deleteAccount();
+    await _ref.read(pushControllerProvider.notifier).afterSignOut();
     await _forgetAccountOnPhone();
   }
 
@@ -259,14 +267,11 @@ class AuthController {
   Future<void> _deleteSetting(String key) =>
       (_db.delete(_db.appSettings)..where((s) => s.key.equals(key))).go();
 
-  Future<String> _deviceId() async {
-    const key = 'device.id';
-    final existing = await _readSetting(key);
-    if (existing != null) return existing;
-    final id = _ref.read(idGeneratorProvider).newId();
-    await _writeSetting(key, id);
-    return id;
-  }
+  Future<String> _deviceId() => readDeviceId(
+    _db,
+    _ref.read(idGeneratorProvider),
+    _ref.read(clockProvider),
+  );
 }
 
 final authControllerProvider = Provider<AuthController>(AuthController.new);
