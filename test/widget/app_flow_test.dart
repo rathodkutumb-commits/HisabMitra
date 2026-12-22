@@ -169,7 +169,8 @@ void main() {
         of: find.byType(SectionHeader),
         matching: find.text(title),
       );
-      await tester.scrollUntilVisible(header, 200);
+      // Continuous: a released drag can fling past a short section.
+      await tester.scrollUntilVisible(header, 200, continuous: true);
       expect(header, findsOneWidget, reason: title);
     }
   });
