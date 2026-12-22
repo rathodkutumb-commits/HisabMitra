@@ -140,8 +140,10 @@ function keeps JWT verification on.
 
 ## 5a. Edge Function: `send-push` (app 1.4.0)
 
-Status 2026-12-22: **not deployed**; the migration
-`20261222000000_push_notifications.sql` is **not applied**. Group & family
+Status 2026-12-22: migration `20261222000000_push_notifications.sql`
+**applied** (SQL editor, recorded in `schema_migrations`), `send-push`
+**deployed**, secrets and Vault set; a test call from the database returned
+200. Group & family
 updates need the migration, the function (deployed with `--no-verify-jwt`;
 a shared secret is its only key), the secrets `FCM_SERVICE_ACCOUNT_JSON`
 and `PUSH_FUNCTION_SECRET`, and two Vault secrets. Step by step, in order:
@@ -163,6 +165,6 @@ read and upload; nobody can update or delete through the API.
 - [x] Custom SMTP sender configured (§4.3) — Gmail, port 587
 - [x] Confirm signup template contains `{{ .Token }}` (§4.4) — check Magic Link too
 - [ ] `delete-account` Edge Function deployed (§5)
-- [ ] Push: migration applied, `send-push` deployed, secrets and Vault set (§5a)
+- [x] Push: migration applied, `send-push` deployed, secrets and Vault set (§5a) — 2026-12-22
 - [ ] Database password reset (it was shared in chat)
 - [x] GitHub secrets `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` for release builds

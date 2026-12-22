@@ -69,8 +69,11 @@ Nobody can "leave" by themselves yet; removal covers it.
 
 ## Setup you do yourself
 
-Nothing below has been done yet. Never commit, log or paste into chat the
-service-account key; `google-services.json` also stays out of git.
+Status 2026-12-22: steps 1–4 done (Firebase project, key in Supabase,
+migration applied, function deployed, Vault set, `GOOGLE_SERVICES_JSON` in
+GitHub); a test call from the database returned 200. Never commit, log or
+paste into chat the service-account key or the shared secret;
+`google-services.json` also stays out of git.
 
 ### 1. Firebase project
 
@@ -115,13 +118,23 @@ Least privilege (recommended):
 1. **Database**: apply `supabase/migrations/20261222000000_push_notifications.sql`
    (`supabase db push`). It enables `pg_net` and `pg_cron` and schedules
    `hisabmitra-push` every 10 s. Apps 1.3.x keep working unchanged.
-2. **Shared secret**: make a long random value, e.g. `openssl rand -hex 32`.
-   - Edge Functions → Secrets: `PUSH_FUNCTION_SECRET` = that value.
-   - SQL editor (stores it in Supabase Vault):
-     ```sql
-     select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/send-push', 'push_function_url');
-     select vault.create_secret('<the same random value>', 'push_function_secret');
-     ```
+2. **Shared secret** (set or replace it without typing it anywhere; the
+   two copies must be byte-for-byte equal). PowerShell, in `Mobile/`:
+   ```powershell
+   $s = node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))"
+   npx supabase secrets set "PUSH_FUNCTION_SECRET=$s" --project-ref <project-ref>
+   # first time: vault.create_secret('…', 'push_function_secret') instead
+   Set-Clipboard "select vault.update_secret((select id from vault.secrets where name = 'push_function_secret'), '$s');"
+   ```
+   Paste and run that in the SQL editor, clear the editor, then
+   `Remove-Variable s; Set-Clipboard -Value " "` and redeploy the function.
+   The function's URL goes into Vault once:
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/send-push', 'push_function_url');
+   ```
+   Check: `encode(extensions.digest(decrypted_secret, 'sha256'), 'hex')` of
+   `push_function_secret` equals the digest Supabase shows for
+   `PUSH_FUNCTION_SECRET`.
 3. **Function**: `supabase functions deploy send-push --no-verify-jwt`
    (the shared secret is its only key: user and anon JWTs are refused).
 4. Check:
