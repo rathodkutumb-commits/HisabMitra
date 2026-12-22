@@ -36,7 +36,8 @@ Source of truth: `supabase/migrations/`. Tested by
 | Table | Client privileges | Policy |
 |---|---|---|
 | `user_profiles` | select, insert, update | own row only (`id = auth.uid()`); `phone` required, E.164 check |
-| `user_devices` | select, insert, update, delete | own rows only (`user_id = auth.uid()`) |
+| `user_devices` | select, delete; insert/update only `id, user_id, platform, app_version, last_seen_at` (1.4.0) | own rows only (`user_id = auth.uid()`); push token, language, hide-amounts and on/off only through `register_push_device` |
+| `push_events`, `push_deliveries` (1.4.0) | none | RLS on, no policy, no grants: only the `send-push` function (service role, via `push_claim` / `push_report`) |
 | `groups` | select | `is_group_member(id)` |
 | `group_members` | select | `is_group_member(group_id)` |
 | `group_expenses` | select | `is_group_member(group_id)` |
@@ -80,7 +81,11 @@ is applied (two test accounts: one cannot read or delete the other's files).
 | `register_group_attachment(p)` | member | path inside the group folder, allowed MIME, ≤ 10 MB |
 | `apply_personal_op(op)` | authenticated | own rows only (others answered as `not_found`), every referenced record is the caller's and live, reminder groups must be the caller's groups, revision match, op id idempotency; deletes mirror the phone's links |
 | `get_personal_snapshot()` | authenticated | caller's live records only |
-| `prepare_account_deletion()` | authenticated (self) | used by the Edge Function before removing the auth user |
+| `prepare_account_deletion()` | authenticated (self) | used by the Edge Function before removing the auth user; its feed events notify nobody |
+| `register_device(device_id, platform, app_version)` | authenticated | the phone's row moves to the caller (another account signing in on the same phone) |
+| `register_push_device(device_id, token, language, hide_amounts, enabled, app_version)` | authenticated | token 20–4096 chars; taken from any other row that held it (one account per token) |
+| `unregister_push_device(device_id)` | authenticated | clears the token of the caller's own row only |
+| `push_claim(limit, quiet_seconds)`, `push_report(results)` | service role only | recipients decided here at send time (active members with an account, never the actor); serialised claims |
 
 Invitation codes are 10 characters from an unambiguous alphabet generated
 with `gen_random_bytes`; only their SHA-256 is stored.

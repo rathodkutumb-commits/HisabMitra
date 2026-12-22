@@ -422,6 +422,14 @@ reset role;
 select pg_temp.ok((select user_id = :P8 and fcm_token is not null from public.user_devices where id = :DN),
   'register_device moves the phone; others cannot clear its token');
 set role authenticated;
+-- Why sign-in now uses register_device: the 1.3.x direct upsert of a phone
+-- row that another account used before is refused by RLS.
+select pg_temp.as_user(:P7);
+select pg_temp.fails(format(
+  'insert into public.user_devices (id, user_id, platform, app_version, last_seen_at) '
+  'values (%L, %L, ''android'', ''1.3.5+11'', now()) on conflict (id) do update set '
+  'user_id = excluded.user_id, app_version = excluded.app_version', :DN, :P7),
+  'row-level security', 'a direct upsert cannot take over another account''s phone row');
 select pg_temp.as_user(:P8);
 select public.unregister_push_device(:DN);                 -- sign-out
 reset role;

@@ -13,6 +13,10 @@
 #   SUPABASE_URL                 https://<ref>.supabase.co
 #   SUPABASE_PUBLISHABLE_KEY     sb_publishable_… (public client key, never
 #                                the secret/service-role key)
+#   GOOGLE_SERVICES_JSON         (optional) the Firebase Android config
+#                                (google-services.json) for push notifications;
+#                                without it the APK builds with push off.
+#                                Never the Firebase service-account key.
 # Optional repository variables: PRIVACY_POLICY_URL, TERMS_URL.
 # See docs/GITHUB_RELEASE_GUIDE.md.
 name: Release APK
@@ -98,6 +102,24 @@ jobs:
               WEBSITE_URL:$website}' \
             > dart_defines.json
 
+      - name: Firebase config for push notifications (optional)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning::GOOGLE_SERVICES_JSON is not set: this APK has push notifications off."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          # Must be the app's config, never a service-account key.
+          if ! jq -e 'any(.client[]; .client_info.android_client_info.package_name == "com.hisabmitra.app")' \
+               android/app/google-services.json >/dev/null 2>&1 \
+             || jq -e 'has("private_key")' android/app/google-services.json >/dev/null 2>&1; then
+            rm -f android/app/google-services.json
+            echo "::error::GOOGLE_SERVICES_JSON is not the Android config for com.hisabmitra.app."
+            exit 1
+          fi
+
       - run: flutter pub get
 
       - run: flutter test
@@ -168,6 +190,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
 
-      - name: Remove keystore
+      - name: Remove keystore and Firebase config
         if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks" dart_defines.json
+        run: rm -f "$RUNNER_TEMP/release.jks" dart_defines.json android/app/google-services.json

@@ -14,6 +14,7 @@ Status 2026-11-19: **done.**
 | Release keystore | `D:\Hemang\Keys\HisabMitra\hisabmitra-release.jks`, alias `hisabmitra`, password in `key.properties` next to it (PKCS12: store password = key password). Back this folder up; never commit it. |
 | Local signing | `android/key.properties` (git-ignored) points at that keystore, so local `flutter build apk --release` is release-signed |
 | Repository secrets | `HISABMITRA_KEYSTORE_BASE64`, `HISABMITRA_KEYSTORE_PASSWORD`, `HISABMITRA_KEY_ALIAS`, `HISABMITRA_KEY_PASSWORD`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` — all set |
+| Optional secret (1.4.0) | `GOOGLE_SERVICES_JSON` — the Firebase Android config for push notifications; **not set yet**. Without it the APK has push off. Never the service-account key. See [PUSH_NOTIFICATIONS.md](PUSH_NOTIFICATIONS.md#4-github-release-builds). |
 | Release certificate SHA-256 | `37c8f9fd01a1e05ce3e2fb47129a181124ece92b95d326545c4d3b0af39deef9` |
 
 To set everything up again from scratch (new keystore = new app identity;
