@@ -422,9 +422,21 @@ reset role;
 select pg_temp.ok((select user_id = :P8 and fcm_token is not null from public.user_devices where id = :DN),
   'register_device moves the phone; others cannot clear its token');
 set role authenticated;
+-- Apps 1.3.x still upsert their own phone row directly (twice: insert, then
+-- update) without touching the push columns.
+select pg_temp.as_user(:P7);
+insert into public.user_devices (id, user_id, platform, app_version, last_seen_at)
+values ('d7000000-0000-0000-0000-0000000000a7', :P7, 'android', '1.3.5+11', now())
+on conflict (id) do update set id = excluded.id, user_id = excluded.user_id, platform = excluded.platform,
+  app_version = excluded.app_version, last_seen_at = excluded.last_seen_at;
+insert into public.user_devices (id, user_id, platform, app_version, last_seen_at)
+values ('d7000000-0000-0000-0000-0000000000a7', :P7, 'android', '1.3.5+11', now())
+on conflict (id) do update set id = excluded.id, user_id = excluded.user_id, platform = excluded.platform,
+  app_version = excluded.app_version, last_seen_at = excluded.last_seen_at;
+select pg_temp.ok((select count(*) from public.user_devices where id = 'd7000000-0000-0000-0000-0000000000a7') = 1,
+  'apps 1.3.x keep registering their own phone directly');
 -- Why sign-in now uses register_device: the 1.3.x direct upsert of a phone
 -- row that another account used before is refused by RLS.
-select pg_temp.as_user(:P7);
 select pg_temp.fails(format(
   'insert into public.user_devices (id, user_id, platform, app_version, last_seen_at) '
   'values (%L, %L, ''android'', ''1.3.5+11'', now()) on conflict (id) do update set '
