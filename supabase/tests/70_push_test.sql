@@ -460,7 +460,43 @@ select pg_temp.ok((select count(*) from public.group_expenses where id = '750000
   'the change is saved');
 alter table public.push_events drop constraint push_events_break;
 
--- 14. Kinds: what each feed event means --------------------------------------------
+-- 14. The sender was down for hours: old changes are not sent late ---------
+-- P2 (owner since P1's account was deleted) invites P5, who has a phone.
+set role authenticated;
+select pg_temp.as_user(:P2);
+create temp table p5_inv as select public.create_group_invitation(:G1) ->> 'code' as c;
+grant select on p5_inv to authenticated;
+select pg_temp.as_user(:P5);
+select public.accept_invitation((select c from p5_inv), 'Vikram');
+reset role;
+set role service_role;
+select public.push_claim(100, 0);   -- P5's join goes out now
+reset role;
+update public.push_deliveries set status = 'sent' where status = 'sending';
+set role authenticated;
+select pg_temp.as_user(:P2);
+select pg_temp.expense('e7000000-0000-0000-0000-000000000062', :G1,
+  '75000000-0000-0000-0000-000000000062', 3000, :M2);
+reset role;
+update public.push_events set created_at = now() - interval '2 hours'
+  where dedupe_key = 'e7000000-0000-0000-0000-000000000062';
+set role service_role;
+select pg_temp.ok(jsonb_array_length(public.push_claim(100, 0)) = 0, 'a change queued for hours is not sent');
+reset role;
+select pg_temp.ok((select batch_id = 0 from public.push_events
+                   where dedupe_key = 'e7000000-0000-0000-0000-000000000062'), 'it is marked expired');
+-- The same change made now does reach P5.
+set role authenticated;
+select pg_temp.as_user(:P2);
+select pg_temp.expense('e7000000-0000-0000-0000-000000000063', :G1,
+  '75000000-0000-0000-0000-000000000063', 3000, :M2);
+reset role;
+set role service_role;
+select pg_temp.ok((select count(*) from jsonb_array_elements(public.push_claim(100, 0)) i
+                   where (i ->> 'token') like 'token-p5%') = 1, 'a fresh change is sent as usual');
+reset role;
+
+-- 15. Kinds: what each feed event means --------------------------------------------
 select pg_temp.ok(public._push_group_kind('attachment', 'upsert', 1, '{}', null) is null, 'group bills: no kind');
 select pg_temp.ok(public._push_group_kind('settlement', 'upsert', 1, '{}', null) = 'settlement_added', 'settlement added');
 select pg_temp.ok(public._push_group_kind('settlement', 'delete', 2, '{}', '{}') = 'settlement_deleted', 'settlement deleted');

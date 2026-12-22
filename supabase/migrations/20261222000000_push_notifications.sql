@@ -346,7 +346,8 @@ $$;
 
 -- Called by the `send-push` Edge Function (service role only):
 --  1. a delivery left in `sending` for 2 minutes is marked `unknown` and
---     never sent again (it may have reached the phone);
+--     never sent again (it may have reached the phone); changes waiting
+--     over an hour (the sender was down) expire unsent;
 --  2. each group / Family hisab whose new changes have been quiet for
 --     p_quiet_seconds (or waited 60 s) becomes one batch, with one
 --     delivery per recipient phone — recipients decided now;
@@ -365,6 +366,11 @@ begin
 
   update public.push_deliveries set status = 'unknown'
     where status = 'sending' and claimed_at < now() - interval '2 minutes';
+
+  -- Changes nobody sent within an hour (the sender was down) are old news:
+  -- batch 0 means "expired, never sent".
+  update public.push_events set batch_id = 0
+    where batch_id is null and created_at < now() - interval '1 hour';
 
   for v_scope in
     select e.scope, e.scope_id from public.push_events e

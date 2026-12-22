@@ -36,7 +36,9 @@ pg_cron every 10 s ─► push_kick() ─pg_net─► Edge Function `send-push`
 - **Delivery**: claims are serialised, so nothing is sent twice by two
   runs. 429 / 5xx / connection failures retry after 30 s, 2, 8 and 32 min.
   A send that timed out, or a run that died midway, is marked `unknown` and
-  never repeated. Tokens FCM reports as unregistered are removed.
+  never repeated. Tokens FCM reports as unregistered are removed. Changes
+  still unsent after an hour (the sender was down) expire: nobody gets a
+  late pile of old news.
 - **Text**: written by the function in the recipient's language from
   `l10n/{en,gu}/push.json` (exported to `supabase/functions/send-push/
   strings.json` by `tool/build_l10n.dart`). With "hide amounts" on, the
